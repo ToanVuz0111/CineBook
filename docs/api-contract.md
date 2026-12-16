@@ -167,6 +167,14 @@ Success: HTTP 200.
 }
 ```
 
+### Session usage and integration
+
+For same-origin writes, retain the session cookie and send the CSRF token in the header returned by `GET /api/auth/csrf`. Fetch a fresh token after login and after logout.
+
+- Registration creates the user and CUSTOMER membership atomically. The case-insensitive username constraint determines which concurrent registration succeeds. Login changes the session ID and clears the previous CSRF token. Protected requests recheck the session user's active status. A revoked session receives HTTP 401.
+- **TV2/TV3/TV4:** On a protected controller method inject `@AuthenticationPrincipal CineBookPrincipal actor`. Pass `actor.userId()` to the service or stored procedure. Use `actor.getUsername()` and `actor.roles().contains(Role.STAFF)` where needed. SQL role codes map to authorities such as `ROLE_STAFF`. For counter sales the selected customer ID is a separate input. TV3 must compare booking ownership to the session actor for customer detail and cancellation. Return response DTOs to the browser.
+- `GET /api/auth/me` returns HTTP 200 with the login response fields (`userId`, `username`, `roles`) or HTTP 401 without a valid session. `POST /api/auth/logout` clears the context, invalidates the session and its CSRF token, expires the session cookie and returns HTTP 204 with an empty body.
+
 ### 6.4. Update User Roles (P1)
 
 PUT /admin/users/{id}/roles
