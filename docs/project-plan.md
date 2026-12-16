@@ -93,24 +93,26 @@ The Sprint 1 documentation and backend scaffold are the starting point. Only the
 |---|---|---|---|---|
 | 1 | Confirm roles, session/CSRF flow and DTOs | Lead ERD, keys, 3NF, data dictionary and status review | Agree inventory, refund rules, locks and procedure signatures with M2 | Agree report dates, payment ledger inputs and expected totals |
 | 2 | Implement registration, login, logout, identity and CSRF | Write schema, constraints and seed users, roles, genres, rooms and seat types | Build booking procedure against agreed keys and authoritative prices | Prepare report fixtures, expected sums and baseline query |
-| 3 | Enforce route roles and wire same-origin login | Implement movies, room/seat lists and creation, genre lookup | Wire seat availability, online booking, history and detail | Implement daily and per-movie SQL aggregation and report APIs |
+| 3 | Enforce route roles and wire same-origin login | Implement movies, room/seat lists and creation, genre lookup | Wire seat availability, online booking, history and detail | Implement both revenue APIs and rank movies by net revenue with `DENSE_RANK()` |
 | 4 | Integrate management forms and test role boundaries | Implement showtime inventory and serialized schedule writes with cleaning gap | Implement cancellation/refund, staff lookup, counter booking and staff search | Build admin revenue page and reconcile refunds against ledger |
 | 5 | Integrate browser flows, session renewal and error handling | Exercise schedule races, invalid keys and booked-showtime guards | Connect customer and counter screens; exercise seat races, failures and refund retries | Capture query plans/reads/timings, tune index and compare results |
 | 6 | Run role, CSRF and end-to-end checks; coordinate fixes | Rebuild database from scripts and verify constraints and permissions | Verify rollback, cancellation boundaries, historical prices and seat reuse | Verify report boundaries, backup and restore; collect actual evidence |
 | 7 | Run clean setup and lead demo | Present ERD, normalization, SQL objects and schedule enforcement | Demonstrate online/counter sales, a conflict and cancellation | Present reconciled revenue and measured optimization; finish evidence |
 
-**Day 1 handoff.** M2 and the affected owners must agree table/column names, keys linking seats to rooms and showtimes, active-ticket uniqueness, historical prices, status transitions and time storage. M3 and M4 must agree how payments, failures and refunds are represented. Record the isolation/locking strategy and procedure inputs, outputs and errors before dependent writes. Until the refund amount is agreed, the cancellation example is illustrative. Privileged booking cancellation and bulk showtime refunds are deferred.
+**Day 1 handoff.** Review the [proposed database choices](business-rules.md#10-proposed-mvp-database-choices) together. M2 and the affected owners record the agreed schema, inventory keys, active-ticket uniqueness and historical prices. M3 and M4 verify that payments and refunds support both revenue queries. Agree the locking strategy and procedure inputs, outputs and errors before implementing dependent writes.
 
 ## 6. Git Workflow
 
-- main: stable and reviewed versions.
-- develop: integration branch.
-- feature/*: individual development tasks.
-- fix/*: bug fixes.
+Use `main` for reviewed releases and `develop` for integration. Each member works on one primary feature branch throughout the seven days.
 
-Every development task should have a GitHub Issue and a corresponding feature branch.
+| Member | Feature branch |
+|---|---|
+| 1 | `feature/authentication` |
+| 2 | `feature/cinema-management` |
+| 3 | `feature/booking` |
+| 4 | `feature/reporting` |
 
-Changes must be reviewed through Pull Requests before merging into develop.
+Group related commits into a pull request to `develop` and have a teammate review it before merging. GitHub Issues are optional for tracking blockers or coordinating work across members.
 
 Database schema changes require approval from the database design owner and affected module owners.
 

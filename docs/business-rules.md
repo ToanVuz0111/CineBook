@@ -1,7 +1,7 @@
 # CineBook – Business Rules
 
 **Version:** 1.1  
-**Status:** Business decisions confirmed
+**Status:** DEC01–DEC07 confirmed. Section 10 contains proposals for team review.
 
 ## 1. Confirmed Business Decisions
 
@@ -19,7 +19,7 @@ All seven decisions apply to P0. P1 defers screens or workflows while retaining 
 
 - BR05–BR07 apply to seeded roles and genres. Role administration and genre maintenance screens are P1.
 - BR17–BR18 still apply to inactive rooms and seats. Status management screens are P1.
-- BR26–BR27 require P0 to reject changes that invalidate confirmed bookings, including cancellation of the booked showtime. A coordinated showtime-wide cancellation/refund workflow is P1.
+- BR26–BR27 require P0 to reject changes that invalidate confirmed bookings, including cancellation of the booked showtime.
 - BR45–BR46 and BR48–BR49 apply to both P0 revenue reports. BR58 covers daily and movie grouping in P0. Room and monthly grouping and BR47 occupancy reporting are P1.
 
 ## 2. User Management
@@ -145,16 +145,22 @@ All seven decisions apply to P0. P1 defers screens or workflows while retaining 
 | BR54–BR55 | Counter-booking service and booking procedure |
 | BR56–BR57 | Simulated payment and transaction rollback |
 
-## 10. Pending Technical Decisions
+## 10. Proposed MVP database choices
 
-The following implementation details must be confirmed during database design:
+Review these proposals on Day 1 before implementing the schema and procedures. Team approval is pending for every row.
 
-- Booking, ticket, showtime, and payment status values.
-- Staff and administrator booking cancellation permissions (P1; owner cancellation only in P0).
-- Refund policy for eligible cancellations.
-- Showtime-wide cancellation and refund workflow for confirmed bookings (P1).
-- Date and time storage conventions.
-- Failed payment audit strategy.
-- Database transaction isolation and locking strategy.
+| Topic | Proposed choice |
+|---|---|
+| Eligible booking cancellation | Refund 100% of the successful payment once, in the same transaction as cancellation and seat release. |
+| Booking status | `CONFIRMED`, `CANCELLED` |
+| Ticket status | `CONFIRMED`, `CANCELLED` |
+| Payment type | `PAYMENT` for a charge, `REFUND` for a refund. Both store a positive amount. |
+| Payment status | Store only `SUCCESS` transactions. |
+| Showtime status | `SCHEDULED`, `CANCELLED` |
+| Failed simulated payment | Roll back the booking transaction. Record neither a payment nor a failure audit entry. |
+| Showtime with ticket sales | Reject showtime cancellation once any ticket has been sold, including when the customer later cancels that ticket. |
+| Staff cancellation on behalf of a customer | Omit this workflow. The customer cancels their own eligible booking. |
+| AuditLogs | Omit the audit table and its API from the MVP. Retain historical booking, ticket, payment and refund records. |
+| Time zone | Store timestamps in UTC. Use `Asia/Ho_Chi_Minh` for display and reporting dates. Convert local date boundaries to UTC for queries. |
 
-The final enforcement mechanisms will be documented during logical and physical database design.
+The schema owners still need to select isolation and locking for seat purchases, refunds and same-room showtime writes, and document the keys, constraints and procedure signatures that enforce these rules.

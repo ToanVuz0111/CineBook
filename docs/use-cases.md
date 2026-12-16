@@ -224,7 +224,7 @@
 4. The system validates the reporting parameters.
 5. The system retrieves successful payment and refund transactions.
 6. The system calculates gross revenue, refunds, and net revenue.
-7. The system displays the report.
+7. The system displays the report. For the movie grouping, each row includes its net revenue rank for the selected period. Movies with equal totals share a rank.
 
 **Alternative Flows:**
 - Invalid date range: display a validation error.
@@ -251,9 +251,4 @@
 
 ## 10. Pending Decisions
 
-- Exact status values for booking, ticket, payment, and showtime records.
-- Refund amount policy.
-- Staff and administrator cancellation permissions.
-- Showtime cancellation handling.
-
-Agree statuses and the refund amount before implementing P0 procedures. Privileged cancellation and showtime-wide refunds are P1. Reject cancellation of a showtime with confirmed bookings in P0.
+Review the [proposed MVP database choices](business-rules.md#10-proposed-mvp-database-choices) before implementing the procedures. They cover statuses, the eligible refund amount and which sales prevent showtime cancellation. P0 booking cancellation remains owner-only.

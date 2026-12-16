@@ -79,7 +79,7 @@ Customers can browse movies, view showtimes, select seats, book tickets, complet
 |---|---|---|
 | FR19 | Authorized users can create showtimes. | P0 |
 | FR20 | Authorized users can update eligible showtimes. | P0 |
-| FR21 | Authorized users can cancel showtimes without confirmed bookings. Reject cancellation with confirmed bookings pending the P1 refund workflow. | P0 |
+| FR21 | Authorized users can cancel unsold showtimes. Reject cancellation with confirmed bookings. Section 10 of the business rules proposes extending this guard to historical ticket sales. | P0 |
 | FR22 | The system prevents overlapping showtimes, including a 15-minute cleaning interval. | P0 |
 | FR23 | Users can search showtimes by movie and date. | P0 |
 | FR24 | The system supports ticket prices for different seat types. | P0 |
@@ -117,11 +117,11 @@ Customers can browse movies, view showtimes, select seats, book tickets, complet
 | ID | Requirement | Priority |
 |---|---|---|
 | FR43 | Administrators can view daily revenue. Monthly aggregation is P1. | P0 |
-| FR44 | Administrators can view revenue by movie. | P0 |
+| FR44 | Administrators can view net revenue and rank by movie for the selected date range in the same report. | P0 |
 | FR45 | Administrators can view revenue by screening room. | P1 |
 | FR46 | Administrators can view ticket sales statistics. | P1 |
 | FR47 | Administrators can view seat occupancy rates. | P1 |
-| FR48 | Administrators can view movie rankings by revenue. | P1 |
+| FR48 | A standalone movie rankings report is optional. FR44 includes the rank in the P0 movie revenue report. | P1 |
 | FR49 | Administrators can filter reports by date range. | P0 |
 | FR50 | Administrators can export reports to CSV. | P1 |
 
@@ -247,7 +247,7 @@ Use a fresh test database and record actual outcomes. P1 screens, reports and en
 - Race two purchases for the same seat. Only one may commit. An unavailable seat in a multi-seat request or a failed payment must leave no partial sale or reserved seats.
 - Allow an owner to cancel exactly 30 minutes before the start and reject later requests. Verify seat release, history and the agreed refund in one transaction. Retry cancellation and verify a single refund.
 - Reject unauthenticated protected requests, role violations, another customer's booking access and state changes without a valid CSRF token. Verify logout invalidates the session.
-- Reconcile daily and per-movie revenue over the same date range against successful payments less successful refunds. Exclude failed payments.
+- Reconcile daily and per-movie revenue over the same date range against successful payments less successful refunds. Exclude failed payments. In the movie report, verify that net totals of 300, 300 and 200 produce ranks 1, 1 and 2 using `DENSE_RANK()` in SQL.
 - Document the normalized schema and SQL objects, compare plans, logical reads and timings on identical data before/after indexing, verify equal query results and demonstrate reduced reads on one query. Restore a test backup and check restored records.
 
 
