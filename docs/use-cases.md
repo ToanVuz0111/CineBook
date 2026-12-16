@@ -6,7 +6,7 @@
 
 | Actor | Description |
 |---|---|
-| Admin | Manages system data, users, roles, showtimes, and business reports. |
+| Admin | Manages movies, rooms, seats and showtimes and views revenue reports. User and role administration are P1. |
 | Staff | Manages showtimes, creates counter bookings, and searches booking records. |
 | Customer | Browses movies, books tickets, views booking history, and cancels eligible bookings. |
 
@@ -74,7 +74,7 @@
 
 ## 4. UC15 – View Available Seats
 
-**Primary Actor:** Customer, Staff, Admin
+**Primary Actor:** Public visitor, Customer, Staff, Admin
 
 **Preconditions:**
 - The selected showtime exists and is accessible.
@@ -184,8 +184,8 @@
 1. The customer opens their booking history.
 2. The customer selects a confirmed booking.
 3. The customer requests cancellation.
-4. The system validates ownership, booking status, and cancellation deadline.
-5. The system starts a database transaction.
+4. The system starts a database transaction.
+5. The system validates ownership, booking status, and cancellation deadline within the transaction.
 6. The system updates the booking and ticket statuses.
 7. The system releases the associated seats.
 8. The system records the applicable simulated refund.
@@ -208,7 +208,7 @@
 
 **Database Entities:** Bookings, Tickets, ShowtimeSeats, Showtimes, Payments.
 
-**Note:** Staff and administrator cancellation permissions will be specified separately after the authorization policy is finalized.
+**Note:** Privileged booking cancellation is P1. P0 permits owner cancellation.
 
 ## 8. UC27 – View Revenue Reports
 
@@ -220,7 +220,7 @@
 **Main Flow:**
 1. The administrator opens the reporting page.
 2. The administrator selects a reporting period.
-3. The administrator optionally filters by movie or screening room.
+3. The administrator selects daily totals or totals grouped by movie.
 4. The system validates the reporting parameters.
 5. The system retrieves successful payment and refund transactions.
 6. The system calculates gross revenue, refunds, and net revenue.
@@ -256,4 +256,4 @@
 - Staff and administrator cancellation permissions.
 - Showtime cancellation handling.
 
-These decisions must be finalized before implementing the related stored procedures.
+Agree statuses and the refund amount before implementing P0 procedures. Privileged cancellation and showtime-wide refunds are P1. Reject cancellation of a showtime with confirmed bookings in P0.

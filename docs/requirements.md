@@ -1,6 +1,6 @@
 # CineBook – Software Requirements Specification
 
-**Version:** 1.0 Draft
+**Version:** Seven-day MVP draft
 
 ## 1. Introduction
 
@@ -22,15 +22,17 @@ The system supports cinema administration, ticket booking, simulated payments, b
 
 The project emphasizes relational database design, data integrity, transaction management, advanced SQL, security, and query optimization.
 
+P0 is required for the seven-day demo. P1 is deferred. All non-functional requirements below apply to the P0 workflows.
+
 ## 2. User Roles
 
 ### 2.1. Administrator
 
-The administrator manages users, movies, genres, rooms, seats, showtimes, bookings, and business reports.
+The administrator manages movies, rooms, seats, and showtimes and views bookings and revenue reports. Seed data supplies privileged accounts, roles and genres.
 
 ### 2.2. Staff
 
-Staff members manage showtimes, sell tickets at the counter, search booking records, and process authorized cancellations.
+Staff members manage showtimes, sell tickets at the counter, search booking records, and view authorized booking details. Staff cancellation is deferred.
 
 ### 2.3. Customer
 
@@ -44,9 +46,9 @@ Customers can browse movies, view showtimes, select seats, book tickets, complet
 |---|---|---|
 | FR01 | Customers can register an account. | P0 |
 | FR02 | Users can log in using a username and password and can log out. | P0 |
-| FR03 | Users can view and update their profiles. | P0 |
-| FR04 | Administrators can manage user accounts. | P0 |
-| FR05 | Administrators can assign authorized user roles. | P0 |
+| FR03 | Users can view and update their profiles. | P1 |
+| FR04 | Administrators can manage user accounts. | P1 |
+| FR05 | Administrators can assign authorized user roles. | P1 |
 | FR06 | The system restricts operations according to user roles. | P0 |
 
 ### 3.2. Movie and Genre Management
@@ -56,7 +58,7 @@ Customers can browse movies, view showtimes, select seats, book tickets, complet
 | FR07 | Administrators can add new movies. | P0 |
 | FR08 | Administrators can update movie information. | P0 |
 | FR09 | Administrators can deactivate movies. | P0 |
-| FR10 | Administrators can manage movie genres. | P0 |
+| FR10 | Administrators can manage movie genres. | P1 |
 | FR11 | A movie can be associated with multiple genres. | P0 |
 | FR12 | Users can browse and search movies. | P0 |
 | FR13 | Users can view movie details. | P0 |
@@ -66,10 +68,10 @@ Customers can browse movies, view showtimes, select seats, book tickets, complet
 | ID | Requirement | Priority |
 |---|---|---|
 | FR14 | Removed – single-cinema scope. | — |
-| FR15 | Administrators can manage screening rooms. | P0 |
-| FR16 | Administrators can manage room seat layouts. | P0 |
+| FR15 | Administrators can list and create screening rooms. Room edits are P1. | P0 |
+| FR16 | Administrators can view a room layout and add seats. Editing seats is P1. | P0 |
 | FR17 | The system supports Standard and VIP seats. | P0 |
-| FR18 | Administrators can deactivate unavailable rooms or seats. | P0 |
+| FR18 | Administrators can deactivate unavailable rooms or seats. | P1 |
 
 ### 3.4. Showtime Management
 
@@ -77,7 +79,7 @@ Customers can browse movies, view showtimes, select seats, book tickets, complet
 |---|---|---|
 | FR19 | Authorized users can create showtimes. | P0 |
 | FR20 | Authorized users can update eligible showtimes. | P0 |
-| FR21 | Authorized users can cancel eligible showtimes. | P0 |
+| FR21 | Authorized users can cancel showtimes without confirmed bookings. Reject cancellation with confirmed bookings pending the P1 refund workflow. | P0 |
 | FR22 | The system prevents overlapping showtimes, including a 15-minute cleaning interval. | P0 |
 | FR23 | Users can search showtimes by movie and date. | P0 |
 | FR24 | The system supports ticket prices for different seat types. | P0 |
@@ -108,18 +110,18 @@ Customers can browse movies, view showtimes, select seats, book tickets, complet
 | FR39 | The system records successful payment transactions. | P0 |
 | FR40 | Failed payments must not confirm tickets. | P0 |
 | FR41 | The system supports simulated refunds for eligible cancellations. | P0 |
-| FR42 | Authorized users can view payment information. | P0 |
+| FR42 | Authorized users can view a payment/refund summary in booking details. Separate payment history is P1. | P0 |
 
 ### 3.7. Reporting and Statistics
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR43 | Administrators can view daily and monthly revenue. | P0 |
+| FR43 | Administrators can view daily revenue. Monthly aggregation is P1. | P0 |
 | FR44 | Administrators can view revenue by movie. | P0 |
-| FR45 | Administrators can view revenue by screening room. | P0 |
-| FR46 | Administrators can view ticket sales statistics. | P0 |
-| FR47 | Administrators can view seat occupancy rates. | P0 |
-| FR48 | Administrators can view movie rankings by revenue. | P0 |
+| FR45 | Administrators can view revenue by screening room. | P1 |
+| FR46 | Administrators can view ticket sales statistics. | P1 |
+| FR47 | Administrators can view seat occupancy rates. | P1 |
+| FR48 | Administrators can view movie rankings by revenue. | P1 |
 | FR49 | Administrators can filter reports by date range. | P0 |
 | FR50 | Administrators can export reports to CSV. | P1 |
 
@@ -191,7 +193,7 @@ The proposed database contains the following entities:
 | Room and Seat Management | Rooms, Seats, SeatTypes |
 | Showtime Management | Showtimes, ShowtimeSeats |
 | Booking Management | Bookings, Tickets, Payments |
-| Audit Management | AuditLogs |
+| Audit Management (P1) | AuditLogs |
 
 The final entities and attributes will be confirmed during database design.
 
@@ -237,15 +239,17 @@ Only implemented and verified concepts will be included in the final evaluation.
 
 ## 9. Acceptance Criteria
 
-- All P0 functional requirements are implemented.
-- Database constraints reject invalid records.
-- Duplicate active seat bookings are prevented.
-- Active showtimes in the same room allow at least 15 minutes for cleaning between screenings.
-- Failed transactions are rolled back.
-- Revenue reports match payment records.
-- User authorization is enforced.
-- Database performance evaluation is documented.
-- The application supports an end-to-end booking demonstration.
+Use a fresh test database and record actual outcomes. P1 screens, reports and endpoints are outside the acceptance run.
+
+- Exercise each P0 requirement through the API and demonstrate the main flows from the web UI. Register, sign in, browse, select Standard/VIP seats, pay, and view the booking identifier, tickets and history. Repeat a sale at the counter for an existing active customer.
+- With seeded admin/staff accounts, create rooms, seats, movies and showtimes. Reject invalid keys, duplicate room/seat codes, seats from a different room and nonpositive prices. Keep historical prices and records.
+- Race overlapping showtime writes for one room. At most one may commit. Reject a gap under 15 minutes and allow exactly 15. Reject changes that invalidate confirmed bookings.
+- Race two purchases for the same seat. Only one may commit. An unavailable seat in a multi-seat request or a failed payment must leave no partial sale or reserved seats.
+- Allow an owner to cancel exactly 30 minutes before the start and reject later requests. Verify seat release, history and the agreed refund in one transaction. Retry cancellation and verify a single refund.
+- Reject unauthenticated protected requests, role violations, another customer's booking access and state changes without a valid CSRF token. Verify logout invalidates the session.
+- Reconcile daily and per-movie revenue over the same date range against successful payments less successful refunds. Exclude failed payments.
+- Document the normalized schema and SQL objects, compare plans, logical reads and timings on identical data before/after indexing, verify equal query results and demonstrate reduced reads on one query. Restore a test backup and check restored records.
+
 
 ## 10. Approval
 

@@ -8,7 +8,7 @@
 | Project Type | Cinema Management and Ticket Booking System |
 | Course | Database Lab |
 | Team Size | 4 members |
-| Duration | 4 weeks |
+| Duration | 7 implementation days after the Sprint 1 foundation |
 | Development Approach | Database-first |
 | Application Type | Web Application |
 
@@ -31,12 +31,12 @@
 | Database | Microsoft SQL Server |
 | Database Management | SSMS |
 | Query Language | T-SQL |
-| Backend | Java, Spring Boot |
+| Backend | Java 25, Spring Boot 4.2.0 |
 | Database Access | Spring JdbcTemplate |
 | Security | Spring Security |
 | Frontend | HTML, CSS, JavaScript |
 | UI Framework | Bootstrap |
-| Data Visualization | Chart.js |
+| Data Visualization | Chart.js (P1) |
 | API Testing | Postman |
 | Version Control | Git and GitHub |
 | Project Management | GitHub Projects |
@@ -81,68 +81,25 @@
 - Views and functions.
 - Window functions.
 - Index design and query optimization.
-- Admin dashboard.
+- Admin revenue page (daily and by movie).
 - Performance evaluation.
 - Integration testing and database backup.
 
 ## 5. Development Roadmap
 
-### Sprint 1 – Requirements & Database Foundation
+The Sprint 1 documentation and backend scaffold are the starting point. Only the database creation script and health routes are present for setup. Use the P0 rows in the [requirements](requirements.md) and [API contract](api-contract.md) as the delivery checklist.
 
-Duration: Day 1–7.
+| Day | Member 1 · Security & integration | Member 2 · Schema & management | Member 3 · Transactions & booking | Member 4 · Reports & optimization |
+|---|---|---|---|---|
+| 1 | Confirm roles, session/CSRF flow and DTOs | Lead ERD, keys, 3NF, data dictionary and status review | Agree inventory, refund rules, locks and procedure signatures with M2 | Agree report dates, payment ledger inputs and expected totals |
+| 2 | Implement registration, login, logout, identity and CSRF | Write schema, constraints and seed users, roles, genres, rooms and seat types | Build booking procedure against agreed keys and authoritative prices | Prepare report fixtures, expected sums and baseline query |
+| 3 | Enforce route roles and wire same-origin login | Implement movies, room/seat lists and creation, genre lookup | Wire seat availability, online booking, history and detail | Implement daily and per-movie SQL aggregation and report APIs |
+| 4 | Integrate management forms and test role boundaries | Implement showtime inventory and serialized schedule writes with cleaning gap | Implement cancellation/refund, staff lookup, counter booking and staff search | Build admin revenue page and reconcile refunds against ledger |
+| 5 | Integrate browser flows, session renewal and error handling | Exercise schedule races, invalid keys and booked-showtime guards | Connect customer and counter screens; exercise seat races, failures and refund retries | Capture query plans/reads/timings, tune index and compare results |
+| 6 | Run role, CSRF and end-to-end checks; coordinate fixes | Rebuild database from scripts and verify constraints and permissions | Verify rollback, cancellation boundaries, historical prices and seat reuse | Verify report boundaries, backup and restore; collect actual evidence |
+| 7 | Run clean setup and lead demo | Present ERD, normalization, SQL objects and schedule enforcement | Demonstrate online/counter sales, a conflict and cancellation | Present reconciled revenue and measured optimization; finish evidence |
 
-Deliverables:
-
-- Project requirements and business rules.
-- ER diagram and relational schema.
-- Normalization analysis.
-- Initial database schema and seed data.
-- System architecture.
-- Spring Boot foundation.
-- API contract v1.
-- UI wireframes.
-
-### Sprint 2 – Core Database & Management Features
-
-Duration: Day 8–14.
-
-Deliverables:
-
-- Username authentication and authorization.
-- Movie and genre management.
-- Room and seat management.
-- Showtime management.
-- Showtime conflict prevention.
-- Database-connected management interfaces.
-
-### Sprint 3 – Advanced SQL & Booking System
-
-Duration: Day 15–21.
-
-Deliverables:
-
-- Ticket booking and cancellation.
-- Simulated payment processing.
-- Transaction and concurrency control.
-- Booking history.
-- Views, stored procedures, functions, and triggers.
-- Revenue reports, including revenue by screening room, and dashboard.
-- Window functions.
-
-### Sprint 4 – Testing, Optimization & Final Presentation
-
-Duration: Day 22–28.
-
-Deliverables:
-
-- System integration.
-- Database integrity testing.
-- Security testing.
-- Concurrency and rollback testing.
-- Index performance evaluation.
-- Database backup and restore.
-- Final documentation.
-- Presentation slides and live demo.
+**Day 1 handoff.** M2 and the affected owners must agree table/column names, keys linking seats to rooms and showtimes, active-ticket uniqueness, historical prices, status transitions and time storage. M3 and M4 must agree how payments, failures and refunds are represented. Record the isolation/locking strategy and procedure inputs, outputs and errors before dependent writes. Until the refund amount is agreed, the cancellation example is illustrative. Privileged booking cancellation and bulk showtime refunds are deferred.
 
 ## 6. Git Workflow
 
@@ -194,6 +151,6 @@ A task is considered complete when:
 
 ## 10. Project Status
 
-Sprint 1 – Requirements and Database Foundation.
+Sprint 1 foundation prepared. The seven-day schedule is planned work.
 
 The project plan is subject to team review and approval.

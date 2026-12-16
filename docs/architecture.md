@@ -22,7 +22,7 @@ Technologies:
 - CSS
 - JavaScript
 - Bootstrap
-- Chart.js
+- Chart.js (P1 dashboard charts)
 
 Responsibilities:
 
@@ -31,7 +31,7 @@ Responsibilities:
 - Communicate with backend REST APIs.
 - Display movie information and showtimes.
 - Provide seat selection and booking interfaces.
-- Display administration dashboards and reports.
+- Display management forms and daily and per-movie revenue reports.
 
 The frontend must not connect directly to the database.
 
@@ -39,8 +39,8 @@ The frontend must not connect directly to the database.
 
 Technologies:
 
-- Java
-- Spring Boot
+- Java 25
+- Spring Boot 4.2.0
 - Spring MVC
 - Spring JdbcTemplate
 - Spring Security
@@ -109,7 +109,7 @@ Sensitive database fields must not be exposed through API responses.
 | Authentication and Authorization | User accounts, login, roles, and permissions | Member 1 |
 | Cinema Management | Movies, genres, rooms, seats, and showtimes | Member 2 |
 | Booking and Payment | Ticket booking, cancellation, simulated payments, and refunds | Member 3 |
-| Reporting and Analytics | Revenue, occupancy, ticket sales, and optimization | Member 4 |
+| Reporting and Analytics | Daily and per-movie revenue and query optimization | Member 4 |
 
 ## 5. Database Access Strategy
 
@@ -177,7 +177,7 @@ The system applies security at both application and database levels.
 
 ### 7.1. Application Security
 
-- Username and password authentication.
+- Username and password authentication with a server session and CSRF tokens for state-changing requests.
 - Secure password hashing.
 - Role-based access control.
 - Server-side authorization.
@@ -263,12 +263,10 @@ The web directory contains the frontend source files. The final integration proc
 
 ## 13. Pending Technical Decisions
 
-- Final Java and Spring Boot versions.
 - Database schema and column definitions.
 - Stored procedure signatures.
 - Transaction isolation and locking mechanisms.
 - Final API request and response structures.
-- Database connection configuration.
 - Deployment environment.
 
 These details will be finalized during implementation and team review.

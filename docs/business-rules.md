@@ -15,6 +15,13 @@
 | DEC06 | Users authenticate using a username and password. |
 | DEC07 | Counter bookings require an existing registered customer account. |
 
+All seven decisions apply to P0. P1 defers screens or workflows while retaining the rules that constrain the data.
+
+- BR05–BR07 apply to seeded roles and genres. Role administration and genre maintenance screens are P1.
+- BR17–BR18 still apply to inactive rooms and seats. Status management screens are P1.
+- BR26–BR27 require P0 to reject changes that invalidate confirmed bookings, including cancellation of the booked showtime. A coordinated showtime-wide cancellation/refund workflow is P1.
+- BR45–BR46 and BR48–BR49 apply to both P0 revenue reports. BR58 covers daily and movie grouping in P0. Room and monthly grouping and BR47 occupancy reporting are P1.
+
 ## 2. User Management
 
 | ID | Business Rule |
@@ -143,9 +150,9 @@
 The following implementation details must be confirmed during database design:
 
 - Booking, ticket, showtime, and payment status values.
-- Staff and administrator cancellation permissions.
+- Staff and administrator booking cancellation permissions (P1; owner cancellation only in P0).
 - Refund policy for eligible cancellations.
-- Showtime cancellation workflow.
+- Showtime-wide cancellation and refund workflow for confirmed bookings (P1).
 - Date and time storage conventions.
 - Failed payment audit strategy.
 - Database transaction isolation and locking strategy.

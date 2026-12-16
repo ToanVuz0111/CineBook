@@ -1,74 +1,60 @@
-# CineBook
-Cinema Management and Ticket Booking System – Database Lab Final Project
-# CineBook – Cinema Management System
+# CineBook – Cinema Management and Ticket Booking
 
-## Project Overview
+CineBook is a four-person University Database Lab project for a single cinema. The seven-day MVP targets a browser flow from showtime creation through online or counter sale, eligible cancellation and revenue reconciliation. Database design, constraints, transactional SQL and measured query optimization drive the schedule.
 
-CineBook is a web-based cinema management and ticket booking system developed as a final project for the Database Lab course.
+The repository contains the Sprint 1 documentation, Spring Boot scaffold, health routes and a database-creation script. The business tables, booking procedures, management APIs and web screens are planned work.
 
-The project focuses on relational database design, data integrity, transaction management, advanced SQL queries, security, and query optimization.
+## Stack and repository
 
-## Technology Stack
+Java 25, Spring Boot 4.2.0, Spring Security and JdbcTemplate connect the HTML/CSS/JavaScript frontend to Microsoft SQL Server. The planned frontend uses the same origin as the backend.
 
-- Database: Microsoft SQL Server
-- Backend: Java, Spring Boot, JdbcTemplate
-- Frontend: HTML, CSS, JavaScript, Bootstrap
-- Database Management: SQL Server Management Studio
-- Version Control: Git and GitHub
-
-## Core Features
-
-- User authentication and authorization
-- Movie and genre management
-- Cinema, room, and seat management
-- Showtime management
-- Ticket booking and cancellation
-- Simulated payment processing
-- Revenue statistics and reporting
-
-## Database Concepts
-
-- Entity–Relationship Model
-- Relational Schema
-- Functional Dependencies
-- Database Normalization (3NF)
-- Primary and Foreign Keys
-- Integrity Constraints
-- Views
-- Stored Procedures
-- Triggers
-- Functions
-- Transactions
-- Indexes and Query Optimization
-- Database Security
-- Window Functions
-
-## Project Structure
-
-| Directory | Description |
+| Directory | Contents |
 |---|---|
-| database/ | SQL scripts and database implementation |
-| backend/ | Spring Boot application |
-| web/ | Web user interface |
-| docs/ | Project documentation and diagrams |
-| presentation/ | Final presentation materials |
+| backend/ | Spring Boot application and Maven Wrapper |
+| database/ | T-SQL scripts organized by purpose |
+| web/ | Frontend workspace |
+| docs/ | Requirements, rules, architecture, design and evidence |
+| presentation/ | Presentation workspace |
 
-## Team Members
+## Local setup
 
-| Member | Student ID | Responsibility |
-|---|---|---|
-| Member 1 | TBD | Team Leader & System Architecture |
-| Member 2 | TBD | Database Design & Management |
-| Member 3 | TBD | Booking & Transaction |
-| Member 4 | TBD | Analytics & Database Optimization |
+1. Install JDK 25 and set `JAVA_HOME` to its installation directory. Start a local SQL Server instance with TCP/IP enabled. The sample URL assumes port 1433. Enable SQL login authentication for the application login.
+2. In SQL Server Management Studio (SSMS), connect with an account allowed to create databases. Run [00_create_database.sql](database/schema/00_create_database.sql) in full, including its `GO` batch separators. The final query should return `CineBook`.
+3. In SSMS under **Security → Logins**, create a SQL login (for example `cinebook_app`) with a local password. Under **User Mapping**, map it to `CineBook` with the public role for the initial connectivity check. Use a separate setup account for DDL. Grant the app only the object permissions required as implementation scripts arrive.
+4. From the repository root in PowerShell, set the variables used by [application.properties](backend/src/main/resources/application.properties). Use your instance address and login. [.env.example](.env.example) is a template. The application reads process environment variables.
 
-## Project Roadmap
+```powershell
+$env:DB_URL = 'jdbc:sqlserver://localhost:1433;databaseName=CineBook;encrypt=true;trustServerCertificate=true'
+$env:DB_USERNAME = 'cinebook_app'
+$env:DB_PASSWORD = (Get-Credential -UserName $env:DB_USERNAME -Message 'Local SQL login').GetNetworkCredential().Password
+Set-Location backend
+.\mvnw.cmd --version
+.\mvnw.cmd test
+.\mvnw.cmd spring-boot:run
+```
 
-- Sprint 1: Requirements & Database Foundation
-- Sprint 2: Core Database & Management Features
-- Sprint 3: Advanced SQL & Booking System
-- Sprint 4: Testing, Optimization & Final Presentation
+5. Open `http://localhost:8080/api/health` for application status and `http://localhost:8080/api/health/database` for connectivity. Check that the latter returns `connected: true` and database `CineBook`. Stop the server with Ctrl+C. On macOS/Linux, export the same environment variables and run `sh ./mvnw` from `backend/` with the same arguments.
 
-## Project Status
+### SQL script order
 
-Under development.
+Spring SQL initialization is disabled. Today the only executable project SQL script is `database/schema/00_create_database.sql`. As scripts are added, run them manually in dependency order:
+
+1. Database creation, then schema tables, keys, constraints and integrity indexes.
+2. Reference and demo seed data in foreign-key order.
+3. Functions and views in dependency order, then stored procedures and triggers.
+4. Reporting/performance indexes and application security grants.
+5. Verification queries and database tests on a disposable test database.
+
+## Seven-day roadmap
+
+| Day | Integration milestone |
+|---|---|
+| 1 | Agree schema, integrity rules, refund policy and procedure interfaces |
+| 2 | Build schema and seed data, session authentication, booking SQL and report fixtures |
+| 3 | Connect catalog management, online booking and revenue queries |
+| 4 | Connect showtimes, counter sales, cancellation and reporting UI |
+| 5 | Integrate browser flows and verify concurrency and index choices |
+| 6 | Test a clean rebuild, authorization, rollback, reports and backup/restore |
+| 7 | Rehearse setup and demonstrate the verified P0 flows and database evidence |
+
+Member 1 owns security and integration, Member 2 schema and management, Member 3 booking and transactions, and Member 4 reporting and optimization. Daily assignments, scope and route ownership are in the [project plan](docs/project-plan.md), [requirements](docs/requirements.md) and [API contract](docs/api-contract.md).

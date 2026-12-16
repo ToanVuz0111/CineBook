@@ -10,6 +10,8 @@ This document defines the REST API contract between the CineBook frontend and ba
 
 CineBook manages a single cinema with multiple screening rooms, Standard and VIP seats, and simulated payment processing.
 
+The seven-day target is 32 required method/path pairs (P0), including the two existing health routes. Sections 6–9 cover 30 planned application endpoints. P1 rows preserve the remaining contract for later work. All paths below are relative to the base URL.
+
 Base URL: `http://localhost:8080/api`
 
 ## 2. API Conventions
@@ -37,7 +39,7 @@ Supported application roles:
 
 Authenticated requests use the session cookie issued after successful login.
 
-State-changing requests must include a valid CSRF token where required.
+State-changing requests must include a valid CSRF token on every POST, PUT, PATCH and DELETE, including login, registration and logout.
 
 The CSRF endpoint provides the token and its expected request header name. The frontend must obtain a fresh token after authentication or logout when required.
 
@@ -81,21 +83,21 @@ Internal exception details and SQL statements must not be exposed to clients.
 
 Owner: Member 1.
 
-| Method | Endpoint | Access |
-|---|---|---|
-| POST | /auth/register | Public |
-| POST | /auth/login | Public |
-| POST | /auth/logout | Authenticated |
-| GET | /auth/me | Authenticated |
-| GET | /auth/csrf | Public |
-| GET | /users/me | Authenticated |
-| PUT | /users/me | Authenticated |
-| PUT | /users/me/password | Authenticated |
-| GET | /admin/users | ADMIN |
-| GET | /admin/users/{id} | ADMIN |
-| PATCH | /admin/users/{id}/status | ADMIN |
-| PUT | /admin/users/{id}/roles | ADMIN |
-| GET | /admin/roles | ADMIN |
+| Method | Endpoint | Access | Scope |
+|---|---|---|---|
+| POST | /auth/register | Public | P0 |
+| POST | /auth/login | Public | P0 |
+| POST | /auth/logout | Authenticated | P0 |
+| GET | /auth/me | Authenticated | P0 |
+| GET | /auth/csrf | Public | P0 |
+| GET | /users/me | Authenticated | P1 |
+| PUT | /users/me | Authenticated | P1 |
+| PUT | /users/me/password | Authenticated | P1 |
+| GET | /admin/users | ADMIN | P1 |
+| GET | /admin/users/{id} | ADMIN | P1 |
+| PATCH | /admin/users/{id}/status | ADMIN | P1 |
+| PUT | /admin/users/{id}/roles | ADMIN | P1 |
+| GET | /admin/roles | ADMIN | P1 |
 
 ### 6.1. Register
 
@@ -165,7 +167,7 @@ Success: HTTP 200.
 }
 ```
 
-### 6.4. Update User Roles
+### 6.4. Update User Roles (P1)
 
 PUT /admin/users/{id}/roles
 
@@ -185,32 +187,34 @@ The server validates role names and administrative permissions.
 
 Owner: Member 2.
 
-| Method | Endpoint | Access |
-|---|---|---|
-| GET | /movies | Public |
-| GET | /movies/{id} | Public |
-| POST | /movies | ADMIN |
-| PUT | /movies/{id} | ADMIN |
-| PATCH | /movies/{id}/status | ADMIN |
-| GET | /genres | Public |
-| POST | /genres | ADMIN |
-| PUT | /genres/{id} | ADMIN |
-| DELETE | /genres/{id} | ADMIN |
-| GET | /rooms | ADMIN, STAFF |
-| GET | /rooms/{id} | ADMIN, STAFF |
-| POST | /rooms | ADMIN |
-| PUT | /rooms/{id} | ADMIN |
-| PATCH | /rooms/{id}/status | ADMIN |
-| GET | /rooms/{id}/seats | ADMIN, STAFF |
-| POST | /rooms/{id}/seats | ADMIN |
-| PUT | /seats/{id} | ADMIN |
-| PATCH | /seats/{id}/status | ADMIN |
-| GET | /seat-types | ADMIN, STAFF |
-| GET | /showtimes | Public |
-| GET | /showtimes/{id} | Public |
-| POST | /showtimes | ADMIN, STAFF |
-| PUT | /showtimes/{id} | ADMIN, STAFF |
-| POST | /showtimes/{id}/cancel | ADMIN, STAFF |
+| Method | Endpoint | Access | Scope |
+|---|---|---|---|
+| GET | /movies | Public | P0 |
+| GET | /movies/{id} | Public | P0 |
+| POST | /movies | ADMIN | P0 |
+| PUT | /movies/{id} | ADMIN | P0 |
+| PATCH | /movies/{id}/status | ADMIN | P0 |
+| GET | /genres | Public | P0 |
+| POST | /genres | ADMIN | P1 |
+| PUT | /genres/{id} | ADMIN | P1 |
+| DELETE | /genres/{id} | ADMIN | P1 |
+| GET | /rooms | ADMIN, STAFF | P0 |
+| GET | /rooms/{id} | ADMIN, STAFF | P1 |
+| POST | /rooms | ADMIN | P0 |
+| PUT | /rooms/{id} | ADMIN | P1 |
+| PATCH | /rooms/{id}/status | ADMIN | P1 |
+| GET | /rooms/{id}/seats | ADMIN, STAFF | P0 |
+| POST | /rooms/{id}/seats | ADMIN | P0 |
+| PUT | /seats/{id} | ADMIN | P1 |
+| PATCH | /seats/{id}/status | ADMIN | P1 |
+| GET | /seat-types | ADMIN, STAFF | P1 |
+| GET | /showtimes | Public | P0 |
+| GET | /showtimes/{id} | Public | P0 |
+| POST | /showtimes | ADMIN, STAFF | P0 |
+| PUT | /showtimes/{id} | ADMIN, STAFF | P0 |
+| POST | /showtimes/{id}/cancel | ADMIN, STAFF | P0 |
+
+P0 management screens can list and create rooms and seats, associate movies with seeded genres, and use Standard/VIP reference data. Showtime updates and cancellation must reject changes that would invalidate confirmed bookings (409). P0 allows cancelling an unbooked showtime. Bulk cancellation and refunds for a booked showtime require a later workflow.
 
 ### 7.1. Movie Representation
 
@@ -259,18 +263,20 @@ The endpoint returns publicly accessible showtimes matching the provided filters
 
 Owner: Member 3.
 
-| Method | Endpoint | Access |
-|---|---|---|
-| GET | /showtimes/{id}/seats | Public |
-| POST | /bookings | CUSTOMER |
-| GET | /bookings/me | CUSTOMER |
-| GET | /bookings/{id} | Owner, ADMIN, STAFF |
-| POST | /bookings/{id}/cancel | Owner |
-| GET | /bookings/{id}/tickets | Owner, ADMIN, STAFF |
-| GET | /bookings/{id}/payments | Owner, ADMIN, STAFF |
-| GET | /staff/customers | STAFF |
-| POST | /staff/bookings | STAFF |
-| GET | /admin/bookings | ADMIN, STAFF |
+| Method | Endpoint | Access | Scope |
+|---|---|---|---|
+| GET | /showtimes/{id}/seats | Public | P0 |
+| POST | /bookings | CUSTOMER | P0 |
+| GET | /bookings/me | CUSTOMER | P0 |
+| GET | /bookings/{id} | Owner, ADMIN, STAFF | P0 |
+| POST | /bookings/{id}/cancel | Owner | P0 |
+| GET | /bookings/{id}/tickets | Owner, ADMIN, STAFF | P1 |
+| GET | /bookings/{id}/payments | Owner, ADMIN, STAFF | P1 |
+| GET | /staff/customers | STAFF | P0 |
+| POST | /staff/bookings | STAFF | P0 |
+| GET | /admin/bookings | ADMIN, STAFF | P0 |
+
+Owner means the authenticated customer who owns the booking. The P0 booking detail includes tickets and the payment/refund summary. Staff customer lookup returns existing active customers for counter sales.
 
 ### 8.1. Available Seats
 
@@ -384,7 +390,7 @@ Customers may cancel eligible confirmed bookings at least 30 minutes before the 
 
 The refund amount is determined by the finalized refund policy.
 
-Cancellation, seat release, and refund recording must be atomic.
+Cancellation, seat release, and refund recording must be atomic. A repeat request returns 409 without issuing a second refund.
 
 ### 8.5. Booking Error Codes
 
@@ -405,18 +411,18 @@ Cancellation, seat release, and refund recording must be atomic.
 
 Owner: Member 4.
 
-| Method | Endpoint | Access |
-|---|---|---|
-| GET | /reports/dashboard | ADMIN |
-| GET | /reports/revenue/daily | ADMIN |
-| GET | /reports/revenue/monthly | ADMIN |
-| GET | /reports/revenue/movies | ADMIN |
-| GET | /reports/revenue/rooms | ADMIN |
-| GET | /reports/ticket-sales | ADMIN |
-| GET | /reports/occupancy | ADMIN |
-| GET | /reports/movie-rankings | ADMIN |
-| GET | /reports/export | ADMIN |
-| GET | /admin/audit-logs | ADMIN |
+| Method | Endpoint | Access | Scope |
+|---|---|---|---|
+| GET | /reports/dashboard | ADMIN | P1 |
+| GET | /reports/revenue/daily | ADMIN | P0 |
+| GET | /reports/revenue/monthly | ADMIN | P1 |
+| GET | /reports/revenue/movies | ADMIN | P0 |
+| GET | /reports/revenue/rooms | ADMIN | P1 |
+| GET | /reports/ticket-sales | ADMIN | P1 |
+| GET | /reports/occupancy | ADMIN | P1 |
+| GET | /reports/movie-rankings | ADMIN | P1 |
+| GET | /reports/export | ADMIN | P1 |
+| GET | /admin/audit-logs | ADMIN | P1 |
 
 ### 9.1. Reporting Parameters
 
@@ -424,10 +430,12 @@ Owner: Member 4.
 |---|---|
 | from | Start date, inclusive |
 | to | End date, inclusive |
-| movieId | Optional movie filter |
-| roomId | Optional room filter |
+| movieId | P1 filter by movie |
+| roomId | P1 filter by room |
 
 The backend converts inclusive reporting dates into a half-open timestamp interval using the business time zone.
+
+Both P0 reports accept from and to. The movie report uses the daily report envelope with items grouped by movieId and title instead of date.
 
 ### 9.2. Daily Revenue
 
@@ -489,10 +497,12 @@ The server must validate pagination and search parameters.
 
 ## 11. Health Endpoints
 
-| Method | Endpoint | Access |
-|---|---|---|
-| GET | /health | Public |
-| GET | /health/database | Public, development environment |
+Owner: Member 1. Both routes exist in the foundation.
+
+| Method | Endpoint | Access | Scope |
+|---|---|---|---|
+| GET | /health | Public | P0 |
+| GET | /health/database | Public, development environment | P0 |
 
 Database connectivity response:
 
