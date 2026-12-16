@@ -91,7 +91,7 @@ The Sprint 1 documentation and backend scaffold are the starting point. Only the
 
 | Day | Member 1 · Security & integration | Member 2 · Schema & management | Member 3 · Transactions & booking | Member 4 · Reports & optimization |
 |---|---|---|---|---|
-| 1 | Confirm roles, session/CSRF flow and DTOs | Lead ERD, keys, 3NF, data dictionary and status review | Agree inventory, refund rules, locks and procedure signatures with M2 | Agree report dates, payment ledger inputs and expected totals |
+| 1 | Confirm roles, session/CSRF flow and DTOs | Lead ERD, keys, 3NF, data dictionary and status review | Agree inventory keys, refund constraints, locks and procedure signatures with M2 | Map transaction dates to ledger fields and prepare expected totals |
 | 2 | Implement registration, login, logout, identity and CSRF | Write schema, constraints and seed users, roles, genres, rooms and seat types | Build booking procedure against agreed keys and authoritative prices | Prepare report fixtures, expected sums and baseline query |
 | 3 | Enforce route roles and wire same-origin login | Implement movies, room/seat lists and creation, genre lookup | Wire seat availability, online booking, history and detail | Implement both revenue APIs and rank movies by net revenue with `DENSE_RANK()` |
 | 4 | Integrate management forms and test role boundaries | Implement showtime inventory and serialized schedule writes with cleaning gap | Implement cancellation/refund, staff lookup, counter booking and staff search | Build admin revenue page and reconcile refunds against ledger |
@@ -99,7 +99,7 @@ The Sprint 1 documentation and backend scaffold are the starting point. Only the
 | 6 | Run role, CSRF and end-to-end checks; coordinate fixes | Rebuild database from scripts and verify constraints and permissions | Verify rollback, cancellation boundaries, historical prices and seat reuse | Verify report boundaries, backup and restore; collect actual evidence |
 | 7 | Run clean setup and lead demo | Present ERD, normalization, SQL objects and schedule enforcement | Demonstrate online/counter sales, a conflict and cancellation | Present reconciled revenue and measured optimization; finish evidence |
 
-**Day 1 handoff.** Review the [proposed database choices](business-rules.md#10-proposed-mvp-database-choices) together. M2 and the affected owners record the agreed schema, inventory keys, active-ticket uniqueness and historical prices. M3 and M4 verify that payments and refunds support both revenue queries. Agree the locking strategy and procedure inputs, outputs and errors before implementing dependent writes.
+**Day 1 handoff.** Use the [finalized MVP database choices](business-rules.md#10-finalized-mvp-database-choices) to design the schema and procedures. M2 and the affected owners record the agreed schema, inventory keys, active-ticket uniqueness and historical prices. M3 and M4 verify that payments and refunds support both revenue queries. Agree the locking strategy and procedure inputs, outputs and errors before implementing dependent writes.
 
 ## 6. Git Workflow
 

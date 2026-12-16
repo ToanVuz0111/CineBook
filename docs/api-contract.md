@@ -214,7 +214,7 @@ Owner: Member 2.
 | PUT | /showtimes/{id} | ADMIN, STAFF | P0 |
 | POST | /showtimes/{id}/cancel | ADMIN, STAFF | P0 |
 
-P0 management screens can list and create rooms and seats, associate movies with seeded genres, and use Standard/VIP reference data. Showtime updates and cancellation must reject changes that invalidate confirmed bookings (409). A showtime with no sales can be cancelled. The Day 1 proposal extends the cancellation guard to any historical ticket sale.
+P0 management screens can list and create rooms and seats, associate movies with seeded genres, and use Standard/VIP reference data. Reject both updates and cancellation with HTTP 409 once any ticket has ever been sold for the showtime, including a subsequently cancelled ticket.
 
 ### 7.1. Movie Representation
 
@@ -386,9 +386,7 @@ Success: HTTP 200.
 }
 ```
 
-Customers may cancel eligible confirmed bookings at least 30 minutes before the showtime starts.
-
-The example illustrates the proposed 100% refund for an eligible cancellation, pending team approval.
+Only the owner can cancel the entire confirmed booking. The server allows cancellation when at least 30 minutes remain, including exactly 30 minutes. Refund 100% of the successful payment.
 
 Cancellation, seat release, and refund recording must be atomic. A repeat request returns 409 without issuing a second refund.
 
@@ -433,7 +431,7 @@ Owner: Member 4.
 | movieId | P1 filter by movie |
 | roomId | P1 filter by room |
 
-The backend converts inclusive reporting dates into a half-open timestamp interval using the business time zone.
+Convert inclusive Asia/Ho_Chi_Minh reporting dates to a half-open UTC interval. Count each successful payment or refund on its own transaction date.
 
 Both P0 reports accept `from` and `to`. The movie report uses the daily report envelope. Each `items` entry contains `movieId`, `title`, `netRevenue` and `rank`. Member 4 first aggregates net revenue by movie over the selected period, then applies `DENSE_RANK() OVER (ORDER BY netRevenue DESC)` to those totals. Equal totals share a rank and the next rank is consecutive. Return rows by rank, then `movieId` for stable ordering. The existing movie revenue table displays this field.
 
@@ -536,7 +534,6 @@ Detailed database health information should be restricted in production.
 ## 14. Pending Decisions
 
 - Final database schema and column definitions.
-- Team review of the [proposed status, refund, cancellation and timestamp choices](business-rules.md#10-proposed-mvp-database-choices).
 - Stored procedure signatures.
 - Complete request and response DTO definitions for remaining endpoints.
 - OpenAPI specification and automated API documentation.

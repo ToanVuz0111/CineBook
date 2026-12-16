@@ -152,16 +152,16 @@ The cancellation procedure must:
 
 1. Validate booking ownership and status.
 2. Validate the cancellation deadline.
-3. Update booking and ticket statuses.
+3. Cancel the entire booking and all its tickets.
 4. Release associated seats.
-5. Record the applicable simulated refund.
+5. Record one refund for 100% of the successful payment.
 6. Commit the transaction.
 
 ### 6.3. Showtime Transaction
 
 Showtime creation must validate room availability and enforce a minimum cleaning interval of 15 minutes.
 
-Concurrent requests must not introduce conflicting showtimes.
+Serialize same-room scheduling writes. Reject showtime updates and cancellation after any ticket sale, including subsequently cancelled tickets. Coordinate these checks with concurrent seat purchases.
 
 ### 6.4. Transaction Ownership
 
@@ -178,7 +178,7 @@ The system applies security at both application and database levels.
 ### 7.1. Application Security
 
 - Username and password authentication with a server session and CSRF tokens for state-changing requests.
-- Secure password hashing.
+- BCrypt password hashing.
 - Role-based access control.
 - Server-side authorization.
 - Booking ownership validation.

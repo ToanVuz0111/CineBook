@@ -44,7 +44,7 @@
 
 **Preconditions:**
 - The actor is authenticated and authorized.
-- The selected movie and room are valid.
+- The selected movie is active and the start time is in the future.
 - The room is active.
 
 **Main Flow:**
@@ -183,12 +183,12 @@
 **Main Flow:**
 1. The customer opens their booking history.
 2. The customer selects a confirmed booking.
-3. The customer requests cancellation.
+3. The customer requests cancellation of the entire booking.
 4. The system starts a database transaction.
 5. The system validates ownership, booking status, and cancellation deadline within the transaction.
 6. The system updates the booking and ticket statuses.
 7. The system releases the associated seats.
-8. The system records the applicable simulated refund.
+8. The system records one simulated refund for 100% of the successful payment.
 9. The system commits the transaction.
 10. The system displays the cancellation result.
 
@@ -208,7 +208,7 @@
 
 **Database Entities:** Bookings, Tickets, ShowtimeSeats, Showtimes, Payments.
 
-**Note:** Privileged booking cancellation is P1. P0 permits owner cancellation.
+**Note:** Only the booking owner may cancel in the MVP.
 
 ## 8. UC27 – View Revenue Reports
 
@@ -222,7 +222,7 @@
 2. The administrator selects a reporting period.
 3. The administrator selects daily totals or totals grouped by movie.
 4. The system validates the reporting parameters.
-5. The system retrieves successful payment and refund transactions.
+5. The system retrieves successful payments and refunds by their respective transaction timestamps within the reporting interval.
 6. The system calculates gross revenue, refunds, and net revenue.
 7. The system displays the report. For the movie grouping, each row includes its net revenue rank for the selected period. Movies with equal totals share a rank.
 
@@ -249,6 +249,6 @@
 - Database transactions must not remain open while waiting for user input.
 - Payment processing is simulated internally without an external payment gateway.
 
-## 10. Pending Decisions
+## 10. Implementation Dependencies
 
-Review the [proposed MVP database choices](business-rules.md#10-proposed-mvp-database-choices) before implementing the procedures. They cover statuses, the eligible refund amount and which sales prevent showtime cancellation. P0 booking cancellation remains owner-only.
+The procedures must enforce the [finalized MVP database choices](business-rules.md#10-finalized-mvp-database-choices). The database and booking owners still need to agree their signatures and locking implementation.

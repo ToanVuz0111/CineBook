@@ -49,7 +49,7 @@ Spring SQL initialization is disabled. Today the only executable project SQL scr
 
 | Day | Integration milestone |
 |---|---|
-| 1 | Agree schema, integrity rules, refund policy and procedure interfaces |
+| 1 | Agree schema, integrity constraints and procedure interfaces for the finalized business rules |
 | 2 | Build schema and seed data, session authentication, booking SQL and report fixtures |
 | 3 | Connect catalog management, online booking and revenue queries |
 | 4 | Connect showtimes, counter sales, cancellation and reporting UI |
