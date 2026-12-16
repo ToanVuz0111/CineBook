@@ -75,6 +75,34 @@ class SecurityFoundationTests {
     }
 
     @Test
+    void guestsCanLoadThePublicPagesAndLocalAssets() throws Exception {
+        for (String path : List.of("/index.html", "/login.html", "/register.html")) {
+            mvc.perform(get(path)).andExpect(status().isOk())
+                    .andExpect(content().contentTypeCompatibleWith("text/html"))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("CineBook")));
+        }
+        for (String path : List.of("/css/bootstrap.min.css", "/css/cinebook.css", "/assets/cinema.jpg",
+                "/js/api.js", "/js/auth.js", "/js/navigation.js", "/js/page.js")) {
+            mvc.perform(get(path)).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void privatePagesEnforceEveryRoleOnDirectNavigation() throws Exception {
+        for (Role required : Role.values()) {
+            String path = "/" + required.name().toLowerCase(java.util.Locale.ROOT) + "/index.html";
+            mvc.perform(get(path)).andExpect(redirectedUrl("/login.html"));
+            for (Role actual : Role.values()) {
+                mvc.perform(get(path).with(user("member").roles(actual.name())))
+                        .andExpect(status().is(actual == required ? 200 : 403));
+            }
+            mvc.perform(get(path).with(user("multi").roles("ADMIN", "STAFF", "CUSTOMER")))
+                    .andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void authorizationDistinguishesMethodsRolesAndDeniedRoutes() throws Exception {
         authorizationMvc.perform(get("/api/movies/1")).andExpect(status().isNoContent());
         authorizationMvc.perform(post("/api/movies").with(csrf())).andExpect(status().isUnauthorized());

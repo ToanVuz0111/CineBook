@@ -2,11 +2,11 @@
 
 CineBook is a four-person University Database Lab project for a single cinema. The seven-day MVP targets a browser flow from showtime creation through online or counter sale, eligible cancellation and revenue reconciliation. Database design, constraints, transactional SQL and measured query optimization drive the schedule.
 
-The repository contains the Sprint 1 documentation, Spring Boot scaffold, health routes and a database-creation script. The business tables, booking procedures, management APIs and web screens are planned work.
+The repository includes the authentication pages and APIs, role-specific entry pages, health routes and a database-creation script. Database-backed registration and login require TV2's shared Users, Roles and UserRoles tables and role seeds.
 
 ## Stack and repository
 
-Java 25, Spring Boot 4.2.0, Spring Security and JdbcTemplate connect the HTML/CSS/JavaScript frontend to Microsoft SQL Server. The planned frontend uses the same origin as the backend.
+Java 25, Spring Boot 4.2.0, Spring Security and JdbcTemplate connect the HTML/CSS/JavaScript frontend to Microsoft SQL Server. Maven copies the contents of `web/` into the application's static resources during the build.
 
 | Directory | Contents |
 |---|---|
@@ -34,6 +34,22 @@ Set-Location backend
 ```
 
 5. Open `http://localhost:8080/api/health` for application status and `http://localhost:8080/api/health/database` for connectivity. Check that the latter returns `connected: true` and database `CineBook`. Stop the server with Ctrl+C. On macOS/Linux, export the same environment variables and run `sh ./mvnw` from `backend/` with the same arguments.
+
+### Frontend handoff
+
+Open `http://localhost:8080/` after starting Spring Boot. Edit pages and assets in `web/` and restart the Maven Wrapper run command to refresh the packaged resources. Public pages are `/`, `/login.html` and `/register.html`.
+
+| Entry page | Role | Integration |
+|---|---|---|
+| /admin/index.html | ADMIN | TV2 cinema management and TV4 revenue reports |
+| /staff/index.html | STAFF | TV3 counter sales and TV2 shared showtime operations |
+| /customer/index.html | CUSTOMER | TV3 customer booking and ticket history |
+
+All matching areas appear in navigation. Login defaults to ADMIN, then STAFF, then CUSTOMER. Keep shared admin/staff operations within the permissions in the [API contract](docs/api-contract.md). Spring Security enforces both page and API access.
+
+Import `api` from `/js/api.js` for relative paths, e.g. `await api("/api/showtimes")`. Pass `{method: "POST", body: payload}` for a JSON write. The client includes the session cookie, obtains the CSRF header from the server, handles 204 and throws an error with a safe message, status and code. Writes are sent once. A 401 clears the in-memory user and sends an expired private-page session to login; a 403 preserves the session and displays an access error. Call `loadSession()` from `/js/auth.js` to query /me; use `sessionUser()?.roles` after initialization. Login refreshes the token and logout invalidates it.
+
+Use the existing header, `#account-nav`, `#notice` and `/js/page.js` on new pages. Shared Bootstrap buttons, form fields, alerts and responsive layout styles live in `web/css/`. Bootstrap 5.3.3 and the [cinema photograph](https://images.unsplash.com/photo-1489599849927-2ee91cede3ba) are served locally.
 
 ### SQL script order
 
