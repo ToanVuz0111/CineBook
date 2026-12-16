@@ -2,6 +2,7 @@ package com.cinebook.auth;
 
 import com.cinebook.service.HealthService;
 import com.cinebook.repository.AccountRepository;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,10 +38,17 @@ class SecurityFoundationTests {
     @Autowired LoginSession loginSession;
     @Autowired PasswordEncoder encoder;
     MockMvc mvc;
+    MockMvc authorizationMvc;
 
     @BeforeEach
     void setup() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        // Only requests allowed through Spring Security reach this filter. Stop before MVC dispatch.
+        authorizationMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .addFilter((request, response, chain) ->
+                        ((HttpServletResponse) response).setStatus(HttpServletResponse.SC_NO_CONTENT))
+                .build();
     }
 
     @Test
@@ -67,17 +75,16 @@ class SecurityFoundationTests {
     }
 
     @Test
-    void authorizationDistinguishesMethodsRolesAndUnimplementedRoutes() throws Exception {
-        // 404 means authorization passed and there is no Day 1 handler for that P0 operation.
-        mvc.perform(get("/api/movies/1")).andExpect(status().isNotFound());
-        mvc.perform(post("/api/movies").with(csrf())).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/movies").with(csrf()).with(user("staff").roles("STAFF")))
+    void authorizationDistinguishesMethodsRolesAndDeniedRoutes() throws Exception {
+        authorizationMvc.perform(get("/api/movies/1")).andExpect(status().isNoContent());
+        authorizationMvc.perform(post("/api/movies").with(csrf())).andExpect(status().isUnauthorized());
+        authorizationMvc.perform(post("/api/movies").with(csrf()).with(user("staff").roles("STAFF")))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("Access denied."));
-        mvc.perform(post("/api/movies").with(csrf()).with(user("admin").roles("ADMIN")))
-                .andExpect(status().isNotFound());
-        mvc.perform(get("/api/bookings/me").with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/bookings/1").with(user("staff").roles("STAFF"))).andExpect(status().isNotFound());
-        mvc.perform(get("/api/admin/users").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
+        authorizationMvc.perform(post("/api/movies").with(csrf()).with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNoContent());
+        authorizationMvc.perform(get("/api/bookings/me").with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
+        authorizationMvc.perform(get("/api/bookings/1").with(user("staff").roles("STAFF"))).andExpect(status().isNoContent());
+        authorizationMvc.perform(get("/api/admin/users").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
     }
 
     @Test
@@ -89,6 +96,7 @@ class SecurityFoundationTests {
         var principal = new CineBookPrincipal(7, "reader", encoder.encode("test credential"), true,
                 List.of(Role.CUSTOMER));
         when(accounts.loadUserByUsername("reader")).thenReturn(principal);
+        when(accounts.isActive(7)).thenReturn(true);
         var request = new MockHttpServletRequest();
         request.setSession(session);
         request.setRequestedSessionId(oldId);
@@ -102,9 +110,9 @@ class SecurityFoundationTests {
         } finally {
             SecurityContextHolder.clearContext();
         }
-        mvc.perform(post("/api/bookings").session(session).header("X-CSRF-TOKEN", token))
+        authorizationMvc.perform(post("/api/bookings").session(session).header("X-CSRF-TOKEN", token))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/api/bookings/me").session(session)).andExpect(status().isNotFound());
+        authorizationMvc.perform(get("/api/bookings/me").session(session)).andExpect(status().isNoContent());
     }
 
     @Test

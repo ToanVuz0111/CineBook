@@ -167,13 +167,13 @@ Success: HTTP 200.
 }
 ```
 
-### Day 1 integration handoff
+### Session usage and integration
 
-`GET /api/auth/csrf` is implemented. For same-origin writes, retain the session cookie and send the token in the header specified by the response. Fetch a new token after login and after logout. The four other authentication routes have security rules; their HTTP handlers are Day 2 work.
+For same-origin writes, retain the session cookie and send the CSRF token in the header returned by `GET /api/auth/csrf`. Fetch a fresh token after login and after logout.
 
-- **TV1:** Bind the request records with `@Valid @RequestBody`. Register the user and CUSTOMER membership in one transaction. Translate a collision on the username constraint to `AuthErrors.UsernameAlreadyExists`. JSON login calls `LoginSession.signIn` after validation. It authenticates through JdbcTemplate and BCrypt, changes the session ID, clears the previous CSRF token and explicitly saves the authenticated context. Logout must invalidate the session, clear its context and expire the session cookie. Enforce the active-account rule for existing sessions when integrating protected operations.
+- Registration creates the user and CUSTOMER membership atomically. The case-insensitive username constraint determines which concurrent registration succeeds. Login changes the session ID and clears the previous CSRF token. Protected requests recheck the session user's active status. A revoked session receives HTTP 401.
 - **TV2/TV3/TV4:** On a protected controller method inject `@AuthenticationPrincipal CineBookPrincipal actor`. Pass `actor.userId()` to the service or stored procedure. Use `actor.getUsername()` and `actor.roles().contains(Role.STAFF)` where needed. SQL role codes map to authorities such as `ROLE_STAFF`. For counter sales the selected customer ID is a separate input. TV3 must compare booking ownership to the session actor for customer detail and cancellation. Return response DTOs to the browser.
-- **For Team Leader confirmation:** Proposed `GET /api/auth/me` returns HTTP 200 with the login response fields (`userId`, `username`, `roles`). Proposed `POST /api/auth/logout` returns HTTP 204 with an empty body.
+- `GET /api/auth/me` returns HTTP 200 with the login response fields (`userId`, `username`, `roles`) or HTTP 401 without a valid session. `POST /api/auth/logout` clears the context, invalidates the session and its CSRF token, expires the session cookie and returns HTTP 204 with an empty body.
 
 ### 6.4. Update User Roles (P1)
 

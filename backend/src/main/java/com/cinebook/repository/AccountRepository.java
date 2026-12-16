@@ -2,6 +2,7 @@ package com.cinebook.repository;
 
 import com.cinebook.auth.CineBookPrincipal;
 import com.cinebook.auth.Role;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -16,6 +17,28 @@ public class AccountRepository implements UserDetailsService {
 
     public AccountRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    public boolean isActive(int userId) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM dbo.Users WHERE UserId = ? AND IsActive = 1",
+                Integer.class, userId) == 1;
+    }
+
+    public int insertUser(String username, String passwordHash, String fullName, String email) {
+        return jdbc.queryForObject("""
+                INSERT INTO dbo.Users (Username, PasswordHash, FullName, Email)
+                OUTPUT INSERTED.UserId VALUES (?, ?, ?, ?)
+                """, Integer.class, username, passwordHash, fullName, email);
+    }
+
+    public void assignCustomer(int userId) {
+        int count = jdbc.update("""
+                INSERT INTO dbo.UserRoles (UserId, RoleId)
+                SELECT ?, RoleId FROM dbo.Roles WHERE RoleCode = 'CUSTOMER'
+                """, userId);
+        if (count != 1) {
+            throw new DataIntegrityViolationException("Missing CUSTOMER role.");
+        }
     }
 
     @Override

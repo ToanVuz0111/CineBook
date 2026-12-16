@@ -1,6 +1,9 @@
 package com.cinebook.auth;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.dao.DataAccessException;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -47,6 +50,12 @@ public class AuthErrors {
     }
 
     public static class UsernameAlreadyExists extends RuntimeException {}
+
+    @ExceptionHandler({DataAccessException.class, CannotCreateTransactionException.class,
+            InternalAuthenticationServiceException.class})
+    ResponseEntity<ErrorBody> databaseUnavailable() {
+        return ResponseEntity.status(503).body(new ErrorBody("SERVICE_UNAVAILABLE", "Account service unavailable."));
+    }
 
     @ExceptionHandler(UsernameAlreadyExists.class)
     ResponseEntity<ErrorBody> duplicateUsername() {
