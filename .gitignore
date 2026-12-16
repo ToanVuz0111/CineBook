@@ -22,3 +22,25 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Environment variables
+.env
+.env.local
+
+# Local configuration
+application-local.properties
+application-local.yml
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# SQL Server database files
+*.mdf
+*.ldf
+*.bak
+
+# IDE
+.idea/
+.vscode/
+*.iml
