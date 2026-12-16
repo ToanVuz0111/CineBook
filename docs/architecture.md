@@ -161,7 +161,7 @@ The cancellation procedure must:
 
 Showtime creation must validate room availability and enforce a minimum cleaning interval of 15 minutes.
 
-Serialize same-room scheduling writes. Reject showtime updates and cancellation after any ticket sale, including subsequently cancelled tickets. Coordinate these checks with concurrent seat purchases.
+Serialize same-room scheduling writes. After taking the room and screening locks, permit update or cancellation only for a SCHEDULED screening with a future stored start (server UTC time) and no ticket history.
 
 ### 6.4. Transaction Ownership
 
@@ -169,7 +169,7 @@ For critical stored procedures, SQL Server is responsible for managing the trans
 
 The application must not introduce conflicting transaction boundaries around these procedures.
 
-The final locking and isolation strategies will be documented during database implementation.
+The [database design](database-design.md#7-transaction-and-concurrency-design) defines the isolation level and lock order.
 
 ## 7. Security Architecture
 
@@ -263,10 +263,7 @@ The web directory contains the frontend source files. The final integration proc
 
 ## 13. Pending Technical Decisions
 
-- Database schema and column definitions.
-- Stored procedure signatures.
-- Transaction isolation and locking mechanisms.
-- Final API request and response structures.
+- Remaining API request and response structures outside the finalized contracts.
 - Deployment environment.
 
 These details will be finalized during implementation and team review.

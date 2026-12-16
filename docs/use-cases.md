@@ -68,6 +68,8 @@
 - A valid showtime and its seat inventory are created.
 - No overlapping active showtime is introduced.
 
+For a subsequent update or cancellation, the server locks the room and screening and then checks the stored row inside the transaction. It must be SCHEDULED, its stored start must be later than server UTC time, and it must have no tickets of any status. Otherwise the request returns SHOWTIME_CONFLICT (409).
+
 **Related Business Rules:** BR17, BR19–BR24, BR53.
 
 **Database Entities:** Movies, Rooms, Seats, SeatTypes, Showtimes, ShowtimeSeats.
@@ -251,4 +253,4 @@
 
 ## 10. Implementation Dependencies
 
-The procedures must enforce the [finalized MVP database choices](business-rules.md#10-finalized-mvp-database-choices). The database and booking owners still need to agree their signatures and locking implementation.
+The procedures must enforce the [finalized MVP database choices](business-rules.md#10-finalized-mvp-database-choices). The [database design](database-design.md) defines their signatures and locking protocol.

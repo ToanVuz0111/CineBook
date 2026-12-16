@@ -71,8 +71,8 @@ All seven decisions apply to P0. P1 defers screens or workflows while retaining 
 | BR23 | Seats assigned to a showtime must belong to its screening room. |
 | BR24 | Sellable ticket prices must be greater than zero. |
 | BR25 | Neither customers nor staff may create bookings for showtimes that have started or been cancelled. |
-| BR26 | A showtime must not be modified once any ticket has been sold, including historical cancelled tickets. |
-| BR27 | A showtime may be cancelled only if no ticket has ever been sold for it. |
+| BR26 | Only a SCHEDULED showtime with a future start and no ticket sales may be modified. Cancelled tickets count as sales. |
+| BR27 | Only a SCHEDULED showtime with a future start and no ticket sales may be cancelled. Cancelled tickets count as sales. |
 | BR53 | A minimum interval of 15 minutes must be maintained between consecutive active showtimes in the same room. |
 | BR65 | New showtimes require an active movie, an active screening room, and a start time in the future. |
 
@@ -142,7 +142,7 @@ Use primary keys for row identity, foreign keys for references, and UNIQUE, CHEC
 | BR28 | Foreign key and active customer-role validation |
 | BR30 | Composite foreign keys or equivalent validated constraints |
 | BR31 | Unique filtered index or equivalent database-enforced uniqueness for active tickets per showtime and seat |
-| BR26–BR27, BR32, BR59, BR64 | Use consistent locking for competing purchases and showtime changes. Reject duplicate seat IDs and recheck availability inside the atomic booking transaction. Check ticket history before changing a showtime. |
+| BR26–BR27, BR32, BR59, BR64 | Use consistent locking for competing purchases and showtime changes. Reject duplicate seat IDs and recheck availability inside the atomic booking transaction. After acquiring the scheduling locks, compare the stored start with current server UTC time and check status and all ticket history inside the transaction. |
 | BR33–BR34 | Stored procedure and historical price storage |
 | BR36 | Validate ownership and the inclusive 30-minute deadline using server time inside the cancellation transaction |
 | BR37 | Cancel the entire booking, release seats and record the full refund in one atomic transaction |
@@ -167,10 +167,10 @@ Use primary keys for row identity, foreign keys for references, and UNIQUE, CHEC
 | Ticket status | CONFIRMED, CANCELLED |
 | Payment type | PAYMENT, REFUND |
 | Payment status | SUCCESS only. |
-| Showtime status | SCHEDULED, CANCELLED |
+| Showtime status | SCHEDULED, CANCELLED. A scheduled screening has ended when server UTC time reaches EndUtc. |
 | Failed simulated payment | Roll back the entire booking transaction. Do not persist failed bookings, tickets, payments, or failure audit entries. |
-| Showtime modification | Reject modifications once any ticket has been sold, including historical cancelled tickets. |
-| Showtime cancellation | Reject cancellation once any ticket has been sold, including historical cancelled tickets. |
+| Showtime modification | Apply BR26 to the stored schedule before accepting the new values. |
+| Showtime cancellation | Apply BR27 before changing the status to CANCELLED. |
 | Staff cancellation | Not supported. Customers cancel their own eligible bookings. |
 | Temporary seat reservation | Not supported. Seat selection in the frontend does not reserve seats. Availability is validated again inside the booking transaction. |
 | Account initialization | Public registration creates CUSTOMER accounts only. ADMIN and STAFF accounts are initialized through seed data using securely hashed passwords. |
@@ -181,4 +181,4 @@ Use primary keys for row identity, foreign keys for references, and UNIQUE, CHEC
 | Revenue recognition | Recognize successful payments and refunds on their respective transaction dates. Net revenue equals successful payments minus successful refunds. |
 | Reporting scope | Daily revenue and revenue by movie with DENSE_RANK(). |
 
-The database and booking module owners must agree on the exact table and index definitions, isolation and locking implementation, and stored procedure signatures.
+The [database design](database-design.md) specifies the agreed keys, indexes, locking protocol and stored procedure contracts.

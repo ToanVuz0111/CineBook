@@ -88,7 +88,7 @@ erDiagram
         int StaffId FK
         int ShowtimeId FK
         datetime2 BookedUtc
-        varchar Status FK
+        varchar Status
     }
     Tickets {
         int TicketId PK
@@ -96,7 +96,7 @@ erDiagram
         int ShowtimeId FK
         int SeatId FK
         bigint Price
-        varchar Status FK
+        varchar Status
     }
     Payments {
         int PaymentId PK

@@ -78,8 +78,8 @@ Customers can browse movies, view showtimes, select seats, book tickets, complet
 | ID | Requirement | Priority |
 |---|---|---|
 | FR19 | Authorized users can create showtimes. | P0 |
-| FR20 | Authorized users can update a showtime only before its first ticket sale. | P0 |
-| FR21 | Authorized users can cancel a showtime only if no ticket has ever been sold for it, including tickets later cancelled. | P0 |
+| FR20 | Authorized users can update only a SCHEDULED showtime whose stored start is still in the future and for which no ticket has ever been sold. | P0 |
+| FR21 | Authorized users can cancel only a SCHEDULED showtime that has not started and has no ticket history, including cancelled tickets. | P0 |
 | FR22 | The system prevents overlapping showtimes, including a 15-minute cleaning interval. | P0 |
 | FR23 | Users can search showtimes by movie and date. | P0 |
 | FR24 | The system supports ticket prices for different seat types. | P0 |
@@ -140,7 +140,7 @@ Customers can browse movies, view showtimes, select seats, book tickets, complet
 - NFR01: Primary keys must uniquely identify records.
 - NFR02: Foreign keys must maintain referential integrity.
 - NFR03: Invalid data must be rejected through appropriate constraints and validation.
-- NFR04: The database design should satisfy Third Normal Form (3NF), unless a justified exception is documented.
+- NFR04: Target Third Normal Form (3NF). Eleven tables meet 3NF. For ShowtimeSeats, Tickets and Payments, retain the redundancy and integrity safeguards documented in the [normalization analysis](normalization.md).
 
 ### 4.2. Reliability and Transaction Management
 
@@ -243,7 +243,7 @@ Use a fresh test database and record actual outcomes. P1 screens, reports and en
 
 - Exercise each P0 requirement through the API and demonstrate the main flows from the web UI. Register, sign in, browse, select Standard/VIP seats, pay, and view the booking identifier, tickets and history. Repeat a sale at the counter for an existing active customer.
 - With seeded admin/staff accounts, create rooms, seats, movies and showtimes. Reject invalid keys, duplicate room/seat codes, seats from a different room and nonpositive prices. Keep historical prices and records.
-- Race overlapping showtime writes for one room. At most one may commit. Reject a gap under 15 minutes and allow exactly 15. After a sale, reject showtime updates and cancellation even if all tickets were subsequently cancelled.
+- Race overlapping showtime writes for one room. At most one may commit. Reject a gap under 15 minutes and allow exactly 15. Verify both update and cancellation reject an unsold screening at its stored start time, including when a request waited for a lock past that boundary. Reject both operations on an already cancelled screening. After a sale, reject showtime updates and cancellation even if all tickets were subsequently cancelled.
 - Race two purchases for the same seat. Only one may commit. An unavailable seat in a multi-seat request or a failed payment must leave no partial sale or reserved seats.
 - Allow an owner to cancel exactly 30 minutes before the start and reject later requests. Verify release of all seats, preserved history and the full refund in one transaction. Retry cancellation and verify a single refund.
 - Reject unauthenticated protected requests, role violations, another customer's booking access and state changes without a valid CSRF token. Verify logout invalidates the session.

@@ -214,7 +214,7 @@ Owner: Member 2.
 | PUT | /showtimes/{id} | ADMIN, STAFF | P0 |
 | POST | /showtimes/{id}/cancel | ADMIN, STAFF | P0 |
 
-P0 management screens can list and create rooms and seats, associate movies with seeded genres, and use Standard/VIP reference data. Reject both updates and cancellation with HTTP 409 once any ticket has ever been sold for the showtime, including a subsequently cancelled ticket.
+P0 management screens can list and create rooms and seats, associate movies with seeded genres, and use Standard/VIP reference data. For updates and cancellation, check the stored showtime inside the transaction after acquiring the locks. It must be SCHEDULED, its stored start must be strictly later than current server UTC time, and it must have no ticket history, including cancelled tickets. A failed eligibility check returns SHOWTIME_CONFLICT (409).
 
 ### 7.1. Movie Representation
 
@@ -245,13 +245,36 @@ Request:
 }
 ```
 
-Success: HTTP 201.
-
 The server calculates the showtime end time using the movie duration.
 
 A minimum cleaning interval of 15 minutes is required between consecutive showtimes in the same room.
 
-Errors: SHOWTIME_CONFLICT, INVALID_ROOM, INVALID_MOVIE, INVALID_PRICE.
+Create returns HTTP 201. Update (`PUT /showtimes/{id}`) takes the same request fields and returns HTTP 200. Both return the following JSON shape. SQL StartUtc and EndUtc map to startTime and endTime in ISO 8601 with a timezone offset.
+
+```json
+{
+    "showtimeId": 501,
+    "movieId": 1,
+    "roomId": 2,
+    "startTime": "2026-12-20T19:00:00+07:00",
+    "endTime": "2026-12-20T21:49:00+07:00",
+    "standardPrice": 75000,
+    "vipPrice": 110000,
+    "status": "SCHEDULED"
+}
+```
+
+Cancel (`POST /showtimes/{id}/cancel`) returns HTTP 200 with `{"showtimeId":501,"status":"CANCELLED"}`.
+
+| Scheduling error | HTTP | Condition |
+|---|---|---|
+| SHOWTIME_NOT_FOUND | 404 | The requested showtime does not exist |
+| SHOWTIME_CONFLICT | 409 | Scheduling overlap or an existing showtime is ineligible for update/cancellation |
+| INVALID_ROOM | 400 | Missing or inactive room |
+| INVALID_MOVIE | 400 | Missing or inactive movie |
+| INVALID_PRICE | 400 | Nonpositive ticket price |
+| VALIDATION_ERROR | 400 | Invalid request, including a proposed start time that is not in the future |
+| ACCESS_DENIED | 403 | Actor lacks permission |
 
 ### 7.3. Search Showtimes
 
@@ -347,7 +370,7 @@ Business requirements:
 - Failed simulated payments must roll back the booking transaction.
 - Concurrent requests must not create duplicate active seat bookings.
 
-The paymentOutcome field is permitted only for the simulated payment environment.
+Both online and counter booking require `paymentOutcome` to be `SUCCESS` or `FAILURE`. Any other value returns VALIDATION_ERROR (400). `FAILURE` simulates a payment failure, rolls back the entire booking and returns PAYMENT_FAILED (400). The database never stores this input as a payment or audit record.
 
 ### 8.3. Counter Booking
 
@@ -394,6 +417,8 @@ Cancellation, seat release, and refund recording must be atomic. A repeat reques
 
 | Error Code | HTTP Status |
 |---|---|
+| SHOWTIME_NOT_FOUND | 404 |
+| VALIDATION_ERROR | 400 |
 | SEAT_UNAVAILABLE | 409 |
 | SHOWTIME_STARTED | 409 |
 | SHOWTIME_CANCELLED | 409 |
@@ -533,11 +558,9 @@ Detailed database health information should be restricted in production.
 
 ## 14. Pending Decisions
 
-- Final database schema and column definitions.
-- Stored procedure signatures.
 - Complete request and response DTO definitions for remaining endpoints.
 - OpenAPI specification and automated API documentation.
 
 All example records and monetary values in this document are illustrative.
 
-This document establishes the initial API baseline and requires team review before final implementation.
+The [stored procedure contracts](database-design.md#8-stored-procedure-contracts) map database errors to the API codes above.

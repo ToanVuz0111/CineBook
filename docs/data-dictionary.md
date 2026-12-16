@@ -138,7 +138,7 @@ Customer purchase header.
 | StaffId | int | Yes | — | FK | Users.UserId, active STAFF for counter sale |
 | ShowtimeId | int | No | — | FK | Showtimes.ShowtimeId |
 | BookedUtc | datetime2(3) | No | SYSUTCDATETIME() | — | UTC sale timestamp |
-| Status | varchar(10) | No | CONFIRMED | FK | CONFIRMED or CANCELLED (CHECK) |
+| Status | varchar(10) | No | CONFIRMED | CHECK | CONFIRMED or CANCELLED |
 
 UNIQUE (BookingId, ShowtimeId) supports the Tickets FK. NULL StaffId identifies an online sale.
 
@@ -153,7 +153,7 @@ Purchased seat and immutable sale price.
 | ShowtimeId | int | No | — | FK | Shared screening in both composite FKs |
 | SeatId | int | No | — | FK | ShowtimeSeats via composite FK |
 | Price | bigint | No | — | CHECK | Positive VND captured at sale |
-| Status | varchar(10) | No | CONFIRMED | FK | CONFIRMED or CANCELLED (CHECK) |
+| Status | varchar(10) | No | CONFIRMED | CHECK | CONFIRMED or CANCELLED |
 
 FK (BookingId, ShowtimeId) → Bookings (BookingId, ShowtimeId). FK (ShowtimeId, SeatId) → ShowtimeSeats (ShowtimeId, SeatId). UNIQUE (BookingId, SeatId). Unique filtered index on (ShowtimeId, SeatId) WHERE Status = 'CONFIRMED'.
 
