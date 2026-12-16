@@ -1,6 +1,8 @@
 package com.cinebook.config;
 
 import com.cinebook.auth.AuthErrors;
+import com.cinebook.auth.ActiveAccountFilter;
+import com.cinebook.repository.AccountRepository;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +16,11 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.logout.CompositeLogoutHandler;
+import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
+import org.springframework.security.web.authentication.logout.LogoutHandler;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
@@ -57,7 +64,15 @@ public class SecurityConfig {
     }
 
     @Bean
+    LogoutHandler sessionLogout(SecurityContextRepository contexts) {
+        var clearSession = new SecurityContextLogoutHandler();
+        clearSession.setSecurityContextRepository(contexts);
+        return new CompositeLogoutHandler(clearSession, new CookieClearingLogoutHandler("JSESSIONID"));
+    }
+
+    @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, AuthErrors errors,
+            AccountRepository accounts, LogoutHandler sessionLogout,
             HttpSessionCsrfTokenRepository tokens, SecurityContextRepository contexts) throws Exception {
         String id = "/{id:[0-9]+}";
         String movies = "/api/movies";
@@ -70,6 +85,7 @@ public class SecurityConfig {
             .requestCache(AbstractHttpConfigurer::disable)
             .securityContext(c -> c.securityContextRepository(contexts).requireExplicitSave(true))
             .csrf(c -> c.csrfTokenRepository(tokens))
+            .addFilterBefore(new ActiveAccountFilter(accounts, sessionLogout, errors), AuthorizationFilter.class)
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) ->
                     errors.write(res, HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "Authentication required."))

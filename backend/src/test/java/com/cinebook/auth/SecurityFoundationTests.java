@@ -89,6 +89,7 @@ class SecurityFoundationTests {
         var principal = new CineBookPrincipal(7, "reader", encoder.encode("test credential"), true,
                 List.of(Role.CUSTOMER));
         when(accounts.loadUserByUsername("reader")).thenReturn(principal);
+        when(accounts.isActive(7)).thenReturn(true);
         var request = new MockHttpServletRequest();
         request.setSession(session);
         request.setRequestedSessionId(oldId);
