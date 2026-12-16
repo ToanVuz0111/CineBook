@@ -16,6 +16,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.logout.CompositeLogoutHandler;
 import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
@@ -79,6 +81,11 @@ public class SecurityConfig {
         String rooms = "/api/rooms";
         String showtimes = "/api/showtimes";
         String bookings = "/api/bookings";
+        var pages = PathPatternRequestMatcher.withDefaults();
+        var adminPage = pages.matcher(GET, "/admin/index.html");
+        var staffPage = pages.matcher(GET, "/staff/index.html");
+        var customerPage = pages.matcher(GET, "/customer/index.html");
+        var privatePages = new OrRequestMatcher(adminPage, staffPage, customerPage);
         http.formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)
@@ -87,12 +94,20 @@ public class SecurityConfig {
             .csrf(c -> c.csrfTokenRepository(tokens))
             .addFilterBefore(new ActiveAccountFilter(accounts, sessionLogout, errors), AuthorizationFilter.class)
             .exceptionHandling(e -> e
-                .authenticationEntryPoint((req, res, ex) ->
-                    errors.write(res, HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "Authentication required."))
+                .authenticationEntryPoint((req, res, ex) -> {
+                    if (privatePages.matches(req)) {
+                        res.sendRedirect(req.getContextPath() + "/login.html");
+                    } else {
+                        errors.write(res, HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED", "Authentication required.");
+                    }
+                })
                 .accessDeniedHandler((req, res, ex) ->
                     errors.write(res, HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Access denied.")))
             .authorizeHttpRequests(a -> a
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(adminPage).hasRole("ADMIN")
+                .requestMatchers(staffPage).hasRole("STAFF")
+                .requestMatchers(customerPage).hasRole("CUSTOMER")
                 .requestMatchers(GET, "/", "/index.html", "/login.html", "/register.html",
                         "/favicon.ico", "/css/**", "/js/**", "/assets/**").permitAll()
                 .requestMatchers(GET, "/api/health", "/api/health/database", "/api/auth/csrf",
