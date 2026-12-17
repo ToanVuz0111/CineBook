@@ -176,3 +176,26 @@ If the demo database already holds historical `Bookings`, `Tickets`, and `Paymen
      AND StartUtc > DATEADD(minute, 35, SYSUTCDATETIME())
    ORDER BY StartUtc, RoomId;
    ```
+
+## TV4 Day 2 reporting
+
+From the repository root, create a dedicated `CineBook_Reporting_Test` database and apply the full TV2 initialization sequence above to it, starting with the auth tables. Use an otherwise empty payment ledger for the December 1–3 fixture dates. The SQLCMD includes in the verification script resolve relative to the repository root.
+
+```powershell
+$reportDb = 'CineBook_Reporting_Test'
+$scripts = 'database/views/01_revenue_ledger.sql',
+           'database/tests/03_reporting_fixture.sql',
+           'database/tests/04_verify_reporting.sql'
+foreach ($script in $scripts) {
+    sqlcmd -S localhost -E -C -b -d $reportDb -i $script
+    if ($LASTEXITCODE -ne 0) { throw "Failed to run $script" }
+}
+```
+
+Rerun the same sequence to verify again. The fixture reserves room TV4-RECON atomically and verification checks its existing data. The test suite temporarily isolates subsets of its payments and rolls back each scenario. Use a setup account for fixture and verification.
+
+For Day 3, bind local midnight on `from` and midnight on `to.plusDays(1)` in Asia/Ho_Chi_Minh as UTC datetime2(3) parameters. Pass these to the statements in `queries/01_daily_revenue.sql` and `queries/02_movie_revenue.sql` as @FromUtc and @ToUtcExclusive (use bound JDBC placeholders). The first row has a NULL date or movieId and carries the three header totals. Map the remaining rows to the API items. TV1 should apply `GRANT SELECT ON OBJECT::dbo.RevenueLedger TO cinebook_app_role;` after view installation. The movie query also uses the existing SELECT grants on Bookings, Showtimes and Movies.
+
+[Day 2 evidence and benchmark parameters](../docs/evidence/tv4-day2-sql-reporting.md)
+
+For the Day 3 backend, apply `database/security/02_tv4_reporting_grant.sql` after installing the view and the TV2 application role. See the [HTTP integration results and frontend handoff](../docs/evidence/tv4-day3-reporting-api.md).
