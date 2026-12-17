@@ -40,6 +40,8 @@ TV2 uses 51099 when the application lock cannot be acquired. The backend maps tr
 
 Enable **Query → SQLCMD Mode** and use a dedicated test database. TV2’s tests/00_create_test_database.sql drops CineBook_Test if it exists. That database already existed during verification, so the run used the script’s CREATE, USE and compatibility check with a fresh name. To rerun only the tests, select the TV3 database used for this run. For a fresh installation, the following example creates a database from master. If the name already exists, the script stops. Choose a fresh name and update the existence check, CREATE and USE statements together.
 
+Before running this block, replace every `<repo-root>` with the absolute path to your local CineBook checkout (the directory containing `database`).
+
 ```sql
 :on error exit
 USE master;
@@ -49,21 +51,21 @@ CREATE DATABASE CineBook_Test_TV3_local;
 GO
 USE CineBook_Test_TV3_local;
 GO
-:r "D:\CineBook-TV2\database\schema\01_auth_tables.sql"
-:r "D:\CineBook-TV2\database\seed\01_seed_auth.sql"
-:r "D:\CineBook-TV2\database\schema\02_cinema_tables.sql"
-:r "D:\CineBook-TV2\database\schema\03_booking_payment_tables.sql"
-:r "D:\CineBook-TV2\database\indexes\01_integrity_indexes.sql"
-:r "D:\CineBook-TV2\database\seed\02_seed_cinema_catalog.sql"
-:r "D:\CineBook-TV2\database\procedures\01_showtime_procedures.sql"
-:r "D:\CineBook-TV2\database\triggers\01_showtime_triggers.sql"
-:r "D:\CineBook-TV2\database\seed\03_seed_demo_showtimes.sql"
-:r "D:\CineBook-TV2\database\security\01_tv2_app_role_grants_template.sql"
-:r "D:\CineBook-TV2\database\tests\01_verify_schema_and_constraints.sql"
-:r "D:\CineBook-TV2\database\tests\02_test_showtime_procedures.sql"
-:r "D:\CineBook-TV2\database\procedures\02_booking_procedures.sql"
-:r "D:\CineBook-TV2\database\tests\booking_fixture.sql"
-:r "D:\CineBook-TV2\database\tests\03_test_booking_procedures.sql"
+:r "<repo-root>\database\schema\01_auth_tables.sql"
+:r "<repo-root>\database\seed\01_seed_auth.sql"
+:r "<repo-root>\database\schema\02_cinema_tables.sql"
+:r "<repo-root>\database\schema\03_booking_payment_tables.sql"
+:r "<repo-root>\database\indexes\01_integrity_indexes.sql"
+:r "<repo-root>\database\seed\02_seed_cinema_catalog.sql"
+:r "<repo-root>\database\procedures\01_showtime_procedures.sql"
+:r "<repo-root>\database\triggers\01_showtime_triggers.sql"
+:r "<repo-root>\database\seed\03_seed_demo_showtimes.sql"
+:r "<repo-root>\database\security\01_tv2_app_role_grants_template.sql"
+:r "<repo-root>\database\tests\01_verify_schema_and_constraints.sql"
+:r "<repo-root>\database\tests\02_test_showtime_procedures.sql"
+:r "<repo-root>\database\procedures\02_booking_procedures.sql"
+:r "<repo-root>\database\tests\booking_fixture.sql"
+:r "<repo-root>\database\tests\03_test_booking_procedures.sql"
 ```
 
 Use a fresh connection for each test run to initialize the temporary procedures. Open two additional query windows for the concurrency suite. [Session A/B instructions](../../database/tests/booking_concurrency/README.md)
