@@ -40,7 +40,11 @@ const state = {
     moviesStatus: "",
     editingMovieId: null,
     rooms: [],
-    selectedRoomId: null
+    selectedRoomId: null,
+    loadingRoomId: null,
+    loadedRoomId: null,
+    seatRequestSeq: 0,
+    submittingSeats: false
 };
 
 function mapError(error) {
@@ -330,35 +334,86 @@ function renderSeatMap(roomData) {
     seatMapEl.append(rowsWrap);
 }
 
+function syncSeatFormState() {
+    if (!seatForm) return;
+    const submit = seatForm.querySelector("[type=submit]");
+    const ready = !state.submittingSeats
+        && state.loadingRoomId === null
+        && state.selectedRoomId !== null
+        && state.loadedRoomId === state.selectedRoomId;
+    if (submit) submit.disabled = !ready;
+}
+
 async function selectRoom(roomId) {
+    const requestId = ++state.seatRequestSeq;
     state.selectedRoomId = roomId;
+    state.loadingRoomId = roomId;
+    state.loadedRoomId = null;
     renderRooms();
+    syncSeatFormState();
+
+    const selected = state.rooms.find(r => r.roomId === roomId);
+    seatPanelTitle.textContent = selected
+        ? `Sơ đồ ghế · ${selected.roomCode} (đang tải...)`
+        : "Đang tải sơ đồ ghế...";
     seatEmptyEl.textContent = "Đang tải sơ đồ ghế...";
     seatEmptyEl.hidden = false;
     seatMapEl.replaceChildren();
+
     try {
         const data = await api(`/api/rooms/${roomId}/seats`);
-        renderSeatMap(data);
+        if (requestId !== state.seatRequestSeq || state.selectedRoomId !== roomId) {
+            return;
+        }
+        state.loadingRoomId = null;
+        state.loadedRoomId = data.roomId === roomId ? roomId : null;
+        if (state.loadedRoomId !== null) {
+            renderSeatMap(data);
+        } else {
+            seatEmptyEl.textContent = "Dữ liệu phòng không khớp với phòng đang chọn.";
+            seatEmptyEl.hidden = false;
+        }
+        syncSeatFormState();
     } catch (error) {
+        if (requestId !== state.seatRequestSeq || state.selectedRoomId !== roomId) {
+            return;
+        }
+        state.loadingRoomId = null;
+        state.loadedRoomId = null;
+        seatPanelTitle.textContent = "Phòng chiếu & Sơ đồ ghế";
         seatEmptyEl.textContent = "Không thể tải sơ đồ ghế.";
+        seatEmptyEl.hidden = false;
+        syncSeatFormState();
         notice(mapError(error));
     }
 }
 
 async function loadRooms() {
+    state.loadingRoomId = null;
+    state.loadedRoomId = null;
+    syncSeatFormState();
     roomEmptyEl.textContent = "Đang tải danh sách phòng chiếu...";
     roomEmptyEl.hidden = false;
     try {
         state.rooms = await api("/api/rooms");
         if (state.rooms.length && !state.rooms.some(r => r.roomId === state.selectedRoomId)) {
             state.selectedRoomId = state.rooms[0].roomId;
+        } else if (!state.rooms.length) {
+            state.selectedRoomId = null;
         }
         renderRooms();
         if (state.selectedRoomId !== null) {
             await selectRoom(state.selectedRoomId);
+        } else {
+            seatPanelTitle.textContent = "Phòng chiếu & Sơ đồ ghế";
+            seatMapEl.replaceChildren();
+            seatEmptyEl.textContent = "Tạo phòng chiếu trước khi thêm ghế.";
+            seatEmptyEl.hidden = false;
+            syncSeatFormState();
         }
     } catch (error) {
         roomEmptyEl.textContent = "Không thể tải danh sách phòng chiếu.";
+        syncSeatFormState();
         notice(mapError(error));
     }
 }
@@ -386,31 +441,38 @@ roomForm?.addEventListener("submit", async event => {
 
 seatForm?.addEventListener("submit", async event => {
     event.preventDefault();
-    if (state.selectedRoomId === null) {
-        return notice("Vui lòng chọn hoặc tạo phòng chiếu trước khi thêm ghế.");
+    if (state.submittingSeats || state.loadingRoomId !== null
+        || state.selectedRoomId === null || state.loadedRoomId !== state.selectedRoomId) {
+        return notice("Vui lòng đợi sơ đồ ghế của phòng đang chọn tải xong trước khi thêm ghế.");
     }
-    const submit = seatForm.querySelector("[type=submit]");
+    const targetRoomId = state.loadedRoomId;
     const rawCodes = seatForm.elements.seatCodes.value;
     const seatType = seatForm.elements.seatType.value;
     const codes = rawCodes.split(/[,\s]+/).map(s => s.trim()).filter(Boolean);
     if (!codes.length) return notice("Vui lòng nhập ít nhất một mã ghế (ví dụ: E01, E02).");
 
-    submit.disabled = true;
+    state.submittingSeats = true;
+    syncSeatFormState();
     notice("");
     try {
-        const res = await api(`/api/rooms/${state.selectedRoomId}/seats`, {
+        const res = await api(`/api/rooms/${targetRoomId}/seats`, {
             method: "POST",
             body: {seats: codes.map(seatCode => ({seatCode, seatType}))}
         });
         seatForm.reset();
         notice(`Đã thêm ${res.addedSeats.length} ghế vào ${res.roomCode}.`, true);
-        await loadRooms();
+        if (state.selectedRoomId === targetRoomId) {
+            await loadRooms();
+        }
     } catch (error) {
         notice(mapError(error));
     } finally {
-        submit.disabled = false;
+        state.submittingSeats = false;
+        syncSeatFormState();
     }
 });
+
+syncSeatFormState();
 
 if (movieForm) {
     await loadGenres();

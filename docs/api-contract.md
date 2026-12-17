@@ -237,6 +237,118 @@ P0 management screens can list and create rooms and seats, associate movies with
 }
 ```
 
+#### 7.1.1. Movies and Genres (P0)
+
+- `GET /movies` (Public): supports `page` (default `0`, must be `>= 0`), `size` (default `20`, `1..100`), optional `search` (title substring, max 200 chars), and optional `status` (`ACTIVE` or `INACTIVE`). Returns HTTP 200 with the paginated envelope in Section 10 (`items`, `page`, `size`, `totalElements`, `totalPages`), ordered by `movieId ASC`. Requests past the end of the result set return `items: []` without error.
+- `GET /movies/{id}` (Public): returns HTTP 200 with the Movie Representation above, or `404 MOVIE_NOT_FOUND`.
+- `POST /movies` (`ADMIN`, CSRF required) and `PUT /movies/{id}` (`ADMIN`, CSRF required): accept the request below and create/update the movie and its `MovieGenres` associations atomically. `POST` returns HTTP 201; `PUT` returns HTTP 200 (or `404 MOVIE_NOT_FOUND`).
+
+```json
+{
+    "title": "Interstellar",
+    "durationMinutes": 169,
+    "releaseDate": "2014-11-07",
+    "genreIds": [2, 6]
+}
+```
+
+Validation: `title` nonblank (max 200), `durationMinutes` integer `1..1440`, `releaseDate` optional ISO date (`YYYY-MM-DD`), `genreIds` 1–20 distinct positive existing genre IDs.
+
+- `PATCH /movies/{id}/status` (`ADMIN`, CSRF required): accepts `{"status": "ACTIVE"}` or `{"status": "INACTIVE"}` and returns HTTP 200 with the updated Movie Representation (or `404 MOVIE_NOT_FOUND`).
+- `GET /genres` (Public): returns HTTP 200 with the seeded genre list ordered by `genreName ASC, genreId ASC`:
+
+```json
+[
+    { "genreId": 1, "genreName": "Action" },
+    { "genreId": 2, "genreName": "Adventure" }
+]
+```
+
+#### 7.1.2. Rooms and Seats (P0)
+
+- `GET /rooms` (`ADMIN`, `STAFF`): returns HTTP 200 with all screening rooms ordered by `roomCode ASC, roomId ASC`:
+
+```json
+[
+    {
+        "roomId": 1,
+        "roomCode": "ROOM-01",
+        "status": "ACTIVE",
+        "seatCount": 40
+    }
+]
+```
+
+- `POST /rooms` (`ADMIN`, CSRF required): accepts `{"roomCode": "ROOM-04"}` (nonblank, max 32 chars) and returns HTTP 201 with the created room object (`seatCount: 0`), or `409 ROOM_CODE_ALREADY_EXISTS`.
+- `GET /rooms/{id}/seats` (`ADMIN`, `STAFF`): returns HTTP 200 with the room layout ordered by `seatCode ASC, seatId ASC` (or `404 ROOM_NOT_FOUND`):
+
+```json
+{
+    "roomId": 1,
+    "roomCode": "ROOM-01",
+    "status": "ACTIVE",
+    "seats": [
+        {
+            "seatId": 1,
+            "roomId": 1,
+            "seatCode": "A01",
+            "seatType": "STANDARD",
+            "status": "ACTIVE"
+        }
+    ]
+}
+```
+
+- `POST /rooms/{id}/seats` (`ADMIN`, CSRF required): atomically adds 1–200 seats to an existing room (`seatCode` nonblank max 16 chars, distinct case-insensitively within the request; `seatType` must be `STANDARD` or `VIP`). Any duplicate against existing room seats rolls back the entire batch and returns `409 SEAT_CODE_ALREADY_EXISTS`.
+
+Request:
+
+```json
+{
+    "seats": [
+        { "seatCode": "E01", "seatType": "STANDARD" },
+        { "seatCode": "E02", "seatType": "VIP" }
+    ]
+}
+```
+
+Success: HTTP 201.
+
+```json
+{
+    "roomId": 1,
+    "roomCode": "ROOM-01",
+    "addedSeats": [
+        {
+            "seatId": 121,
+            "roomId": 1,
+            "seatCode": "E01",
+            "seatType": "STANDARD",
+            "status": "ACTIVE"
+        },
+        {
+            "seatId": 122,
+            "roomId": 1,
+            "seatCode": "E02",
+            "seatType": "VIP",
+            "status": "ACTIVE"
+        }
+    ]
+}
+```
+
+#### 7.1.3. Catalog, Room, and Seat Error Codes
+
+| Error code | HTTP | Condition |
+|---|---|---|
+| VALIDATION_ERROR | 400 | Invalid query/path/body field (includes `fieldErrors` when bean validation fails) |
+| INVALID_GENRE | 400 | One or more requested `genreIds` do not exist |
+| MOVIE_NOT_FOUND | 404 | The requested movie does not exist |
+| ROOM_NOT_FOUND | 404 | The requested room does not exist |
+| ROOM_CODE_ALREADY_EXISTS | 409 | Duplicate `roomCode` |
+| SEAT_CODE_ALREADY_EXISTS | 409 | One or more `seatCode` values already exist in the target room (entire batch rolled back) |
+| SERVICE_UNAVAILABLE | 503 | Transient database unavailability |
+
 ### 7.2. Create Showtime
 
 POST /showtimes

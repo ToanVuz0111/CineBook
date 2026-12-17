@@ -52,7 +52,7 @@ public class MovieRepository {
         return total == null ? 0L : total;
     }
 
-    public List<MovieRow> findMoviesPage(String escapedSearchPattern, Boolean activeFilter, int offset, int limit) {
+    public List<MovieRow> findMoviesPage(String escapedSearchPattern, Boolean activeFilter, long offset, int limit) {
         StringBuilder sql = new StringBuilder("""
                 SELECT m.MovieId, m.Title, m.DurationMinutes, m.ReleaseDate, m.IsActive
                 FROM dbo.Movies m

@@ -68,7 +68,7 @@ class MovieApiTests {
 
         var row = new MovieRepository.MovieRow(1, "Interstellar", 169, LocalDate.of(2014, 11, 7), true);
         when(movies.countMovies("%100\\%\\_Inter%", Boolean.TRUE)).thenReturn(1L);
-        when(movies.findMoviesPage("%100\\%\\_Inter%", Boolean.TRUE, 0, 20)).thenReturn(List.of(row));
+        when(movies.findMoviesPage("%100\\%\\_Inter%", Boolean.TRUE, 0L, 20)).thenReturn(List.of(row));
         when(movies.findGenreNamesByMovieIds(List.of(1))).thenReturn(Map.of(1, List.of("Adventure", "Science Fiction")));
 
         mvc.perform(get("/api/movies").param("search", "100%_Inter").param("status", "ACTIVE"))
@@ -81,6 +81,23 @@ class MovieApiTests {
                 .andExpect(jsonPath("$.items[0].releaseDate").value("2014-11-07"))
                 .andExpect(jsonPath("$.items[0].genres[0]").value("Adventure"))
                 .andExpect(jsonPath("$.items[0].status").value("ACTIVE"));
+    }
+
+    @Test
+    void handlesVeryLargePageWithoutIntegerOverflow() throws Exception {
+        when(movies.countMovies(null, null)).thenReturn(9L);
+
+        for (int largePage : List.of(100_000_000, Integer.MAX_VALUE)) {
+            mvc.perform(get("/api/movies").param("page", String.valueOf(largePage)).param("size", "100"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(0))
+                    .andExpect(jsonPath("$.page").value(largePage))
+                    .andExpect(jsonPath("$.size").value(100))
+                    .andExpect(jsonPath("$.totalElements").value(9))
+                    .andExpect(jsonPath("$.totalPages").value(1));
+        }
+
+        verify(movies, never()).findMoviesPage(any(), any(), anyLong(), anyInt());
     }
 
     @Test

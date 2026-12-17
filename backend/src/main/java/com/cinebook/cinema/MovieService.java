@@ -35,8 +35,8 @@ public class MovieService {
         Boolean activeFilter = parseOptionalStatusFilter(status);
 
         long total = movies.countMovies(pattern, activeFilter);
-        int totalPages = total == 0 ? 0 : (int) Math.ceil((double) total / size);
-        int offset = page * size;
+        int totalPages = total == 0 ? 0 : Math.toIntExact((total + size - 1) / size);
+        long offset = (long) page * size;
         if (total == 0 || offset >= total) {
             return new CinemaDtos.PagedResponse<>(List.of(), page, size, total, totalPages);
         }
