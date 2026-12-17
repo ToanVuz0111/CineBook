@@ -47,6 +47,18 @@ Guest and revoked-session requests returned 401 AUTHENTICATION_REQUIRED. Each re
 
 ## Day 4 frontend
 
+### Pre-merge verification
+
+Local feature/reporting at c3c73d6 incorporates reviewed reporting commit cc80b10 and fetched develop at 8fe8483. Git merged cleanly. The incoming changes added two TV1 evidence files. Neither backend/pom.xml nor database/README.md required conflict resolution.
+
+On CineBook_Reporting_Test, the ledger view and its grant were reapplied, fixture setup detected the existing room, and all nine SQL verification scenarios passed. The two-day totals were 420000 gross, 235000 refunded and 185000 net. Five postings remained. R06 is pending TV3 integration (dbo.CreateBooking absent).
+
+A temporary user belonging to cinebook_app_role could select all five postings through the report joins. Effective permission checks returned 1 for SELECT on RevenueLedger and 0 for UPDATE on RevenueLedger, INSERT/UPDATE/DELETE on Payments and db_owner membership. Only the temporary Maven principal received the two DELETE grants for registration-test cleanup. Cleanup removed the temporary principal.
+
+The offline clean goal stopped before testing because its cached plugin lacked org.codehaus.plexus.util.Os. The subsequent Maven Wrapper offline package run executed both SQL-enabled suites and built the JAR. All 22 tests passed with zero failures, errors and skips.
+
+### Frontend usage
+
 From the admin page, use the existing same-origin session and the helper exported by /js/api.js. Send both input date strings exactly as selected in the Vietnam calendar. For example:
 
 ```js
