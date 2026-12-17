@@ -48,7 +48,7 @@ For Dec 1–2 the daily items are Dec 1 at 370000 and Dec 2 at −185000. An add
 
 ## Acceptance cases
 
-All cases are **NOT RUN**. Use the fixture above on a disposable database. Use the same date inputs for both routes unless the case names one report. Use ADMIN unless another actor is specified.
+Day 2 SQL execution results are recorded in the [reporting verification evidence](evidence/tv4-day2-sql-reporting.md). Use the fixture above on a disposable database. Use the same date inputs for both routes unless the case names one report. Use ADMIN unless another actor is specified.
 
 | Test ID | Scenario | Preconditions | Action | Expected result |
 |---|---|---|---|---|
