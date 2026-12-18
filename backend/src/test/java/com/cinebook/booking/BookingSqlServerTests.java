@@ -41,7 +41,7 @@ class BookingSqlServerTests {
             SELECT TOP(1) sh.ShowtimeId,sh.VipPrice,sh.StandardPrice FROM dbo.Showtimes sh
             JOIN dbo.ShowtimeSeats ss ON ss.ShowtimeId=sh.ShowtimeId
             JOIN dbo.Seats s ON s.SeatId=ss.SeatId
-            WHERE sh.Status='SCHEDULED' AND s.IsActive=1 AND NOT EXISTS
+            WHERE sh.Status='SCHEDULED' AND sh.StartUtc>SYSUTCDATETIME() AND s.IsActive=1 AND NOT EXISTS
                 (SELECT 1 FROM dbo.Tickets t WHERE t.ShowtimeId=sh.ShowtimeId)
             GROUP BY sh.ShowtimeId,sh.VipPrice,sh.StandardPrice
             HAVING COUNT(DISTINCT s.SeatTypeId)=2 ORDER BY sh.ShowtimeId
@@ -117,6 +117,49 @@ class BookingSqlServerTests {
         mvc.perform(get("/api/bookings/me").with(user(actor))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].bookingId").value(singleId));
         sql.queryForMap("EXEC dbo.CancelBookingAndRefund ?,?",customer,singleId);
+
+        int staff=sql.queryForObject("SELECT UserId FROM dbo.Users WHERE Username='staff01'",Integer.class);
+        var seller=new CineBookPrincipal(staff,"seller","unused",true,List.of(Role.STAFF));
+        var matches=service.customers(0,20,"customer01");
+        assertThat(matches.items()).hasSize(1);
+        int buyer=matches.items().getFirst().customerId();
+        assertThat(service.customers(0,20,"staff01").items()).isEmpty();
+        assertThat(service.customers(1,20,"customer01").items()).isEmpty();
+        var counter=new CounterRequest(mapper.valueToTree(buyer),fail.showtimeId(),ids,"SUCCESS");
+        long[] preCounter=counts();
+        assertCode(() -> service.counter(seller,new CounterRequest(counter.customerId(),
+                counter.showtimeId(),ids,"FAILURE")),400,"PAYMENT_FAILED");
+        assertThat(counts()).containsExactly(preCounter);
+        var counterResult=mvc.perform(post("/api/staff/bookings").with(user(seller)).with(csrf())
+                .contentType("application/json").content(mapper.writeValueAsString(counter)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.totalAmount").value(sale.totalAmount()))
+                .andExpect(jsonPath("$.tickets.length()").value(2)).andReturn();
+        int counterId=mapper.readTree(counterResult.getResponse().getContentAsString()).get("bookingId").intValue();
+        var listed=service.management(0,20,Integer.toString(counterId)).items();
+        assertThat(listed).hasSize(1);
+        assertThat(listed.getFirst().customer().customerId()).isEqualTo(buyer);
+        assertThat(listed.getFirst().staffId()).isEqualTo(staff);
+        var owner=new CineBookPrincipal(buyer,"owner","unused",true,List.of(Role.CUSTOMER));
+        int otherId=sql.queryForObject("SELECT UserId FROM dbo.Users WHERE Username='customer02'",Integer.class);
+        var other=new CineBookPrincipal(otherId,"other","unused",true,List.of(Role.CUSTOMER));
+        mvc.perform(post("/api/bookings/{id}/cancel",counterId).with(user(other)).with(csrf()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        int missing=sql.queryForObject("SELECT MAX(BookingId)+1 FROM dbo.Bookings",Integer.class);
+        mvc.perform(post("/api/bookings/{id}/cancel",missing).with(user(owner)).with(csrf()))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("BOOKING_NOT_FOUND"));
+        int missingCustomer=sql.queryForObject("SELECT MAX(UserId)+1 FROM dbo.Users",Integer.class);
+        for (int invalidCustomer : List.of(staff,missingCustomer)) {
+            var invalid=new CounterRequest(mapper.valueToTree(invalidCustomer),counter.showtimeId(),ids,"SUCCESS");
+            mvc.perform(post("/api/staff/bookings").with(user(seller)).with(csrf())
+                    .contentType("application/json").content(mapper.writeValueAsString(invalid)))
+                    .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CUSTOMER_NOT_FOUND"));
+        }
+        mvc.perform(post("/api/bookings/{id}/cancel",counterId).with(user(owner)).with(csrf()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.refundAmount").value(sale.totalAmount()));
+        mvc.perform(post("/api/bookings/{id}/cancel",counterId).with(user(owner)).with(csrf()))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BOOKING_ALREADY_CANCELLED"));
+        assertThat(service.management(0,20,Integer.toString(counterId)).items().getFirst().booking().totalAmount())
+                .isEqualTo(sale.totalAmount());
     }
 
     private long[] counts() {

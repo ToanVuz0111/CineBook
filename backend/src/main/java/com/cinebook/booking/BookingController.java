@@ -27,6 +27,29 @@ class BookingController {
         return bookings.history(actor,page,size,search);
     }
 
+    @PostMapping("/bookings/{id}/cancel")
+    Refund cancel(@AuthenticationPrincipal CineBookPrincipal actor,@PathVariable int id) {
+        return bookings.cancel(actor,id);
+    }
+
+    @GetMapping("/staff/customers")
+    Page<Customer> customers(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size,
+                             @RequestParam(defaultValue="") String search) {
+        return bookings.customers(page,size,search);
+    }
+
+    @PostMapping("/staff/bookings")
+    @ResponseStatus(HttpStatus.CREATED)
+    Confirmation counter(@AuthenticationPrincipal CineBookPrincipal actor,@RequestBody CounterRequest request) {
+        return bookings.counter(actor,request);
+    }
+
+    @GetMapping("/admin/bookings")
+    Page<ManagedBooking> management(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size,
+                                   @RequestParam(defaultValue="") String search) {
+        return bookings.management(page,size,search);
+    }
+
     @GetMapping("/bookings/{id}")
     Detail detail(@AuthenticationPrincipal CineBookPrincipal actor,@PathVariable int id) {
         return bookings.detail(actor,id);
