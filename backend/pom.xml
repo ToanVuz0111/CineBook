@@ -83,6 +83,14 @@
 	<build>
 		<resources>
 			<resource>
+				<directory>${project.basedir}/../database/queries</directory>
+				<targetPath>sql/reporting</targetPath>
+				<includes>
+					<include>01_daily_revenue.sql</include>
+					<include>02_movie_revenue.sql</include>
+				</includes>
+			</resource>
+			<resource>
 				<directory>src/main/resources</directory>
 				<filtering>false</filtering>
 			</resource>
