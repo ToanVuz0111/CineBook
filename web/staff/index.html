@@ -15,6 +15,22 @@
 <main class="frame main-frame"><div id="notice" class="alert" role="status" aria-live="polite" hidden></div>
     <section class="hero area"><div class="hero-copy"><h1>Quầy vé<span class="dot">.</span></h1>
     <a class="btn btn-outline-light" href="/">Về trang chủ</a></div></section>
+    <h2>Counter booking</h2>
+    <section id="customer-search"></section>
+    <fieldset id="purchase" class="my-3">
+        <label>Customer <select id="buyer" class="form-select"></select></label>
+        <label>Movie <select id="movie" class="form-select"></select></label>
+        <p id="movie-info"></p>
+        <label>Showtime <select id="show" class="form-select"></select></label>
+        <p id="show-info"></p>
+        <div id="seats" class="d-flex flex-wrap gap-2 my-3"></div><p id="estimate"></p>
+        <label>Simulated payment <select id="outcome" class="form-select"><option>SUCCESS</option><option>FAILURE</option></select></label>
+        <button id="buy" class="btn btn-primary" disabled>Confirm counter booking</button>
+    </fieldset>
+    <div id="purchase-status" role="status"></div>
+    <section class="my-4" id="booking-list"><h2>Booking management</h2></section>
+    <section><h2>Booking detail</h2><div id="detail" aria-live="polite">Select a booking to view tickets and payments.</div></section>
+    <script type="module" src="/js/booking-management.js"></script>
 </main>
 <footer class="frame footer"><a href="/">CineBook</a><span>Rạp chiếu phim</span></footer>
 </body></html>

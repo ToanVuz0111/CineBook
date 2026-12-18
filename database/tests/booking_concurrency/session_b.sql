@@ -13,7 +13,7 @@ END;
 GO
 DECLARE @step int=1,@case varchar(20),@show int,@seat int,@booking int,
         @gate nvarchar(255),@resource nvarchar(255),@limit datetime2,@rc int,@count bigint;
-WHILE @step<=6
+WHILE @step<=8
 BEGIN
     SET @limit=DATEADD(second,30,SYSUTCDATETIME());
     WHILE NOT EXISTS (SELECT 1 FROM ##CineBookTV3Race WHERE Step=@step AND DbId=DB_ID())
