@@ -44,6 +44,10 @@
 .seat-cell { min-width: 46px; padding: .35rem .45rem; border-radius: .38rem; text-align: center; font-size: .8rem; font-weight: 600; }
 .empty-note { color: var(--muted); padding: 1.1rem 0; margin: 0; }
 .form-hint { color: var(--muted); font-size: .82rem; margin-top: .25rem; }
+.detail-schedule-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.detail-schedule-head h4 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.showtime-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .65rem; margin-top: .5rem; }
+.showtime-pill { background: #1e1b22; border: 1px solid var(--line); border-radius: .6rem; padding: .65rem .8rem; display: flex; flex-direction: column; gap: .2rem; }
 @media (max-width: 900px) {
     .admin-grid { grid-template-columns: 1fr; }
 }

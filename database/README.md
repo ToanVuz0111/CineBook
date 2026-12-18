@@ -1,74 +1,64 @@
-# CineBook Database Scripts – Run Order & TV2 Day 2 Handoff
+# CineBook database setup
 
-All scripts target Microsoft SQL Server (compatibility level `130+` for `OPENJSON`) and strictly implement the finalized Day 1 schema in [docs/database-design.md](../docs/database-design.md) and [docs/data-dictionary.md](../docs/data-dictionary.md) (14 tables, 58 columns).
+Use SQL Server with database compatibility level 130 or higher for `OPENJSON`. Run commands from the repository root with a setup account and SQLCMD batch processing. The completed schema has 14 tables, 58 columns, five stored procedures, one scheduling trigger and the reporting view. [Database design](../docs/database-design.md) · [API contract](../docs/api-contract.md)
 
-Schema, index, seed, procedure, trigger, and security scripts intentionally omit `USE CineBook;` so the exact same scripts can run against either `CineBook` or a disposable test database (`CineBook_Test`). Each script guards against accidental execution in `master`, `tempdb`, `model`, or `msdb`.
+## Initialization order
 
-## 1. Execution Order
+For the demo, run `database/schema/00_create_database.sql` against `master` to create or select `CineBook`. Then run the following scripts against **CineBook**. For a test database, use the PowerShell block below. Only the three scripts under `seed/` belong to the demo setup. All fixtures and verification scripts under `tests/` belong in the test databases described below.
 
-### Quick path for TV1 (3-table Authentication-only setup)
-If TV1 only initializes the 3 Authentication tables (`dbo.Users`, `dbo.Roles`, `dbo.UserRoles`) before the remaining 11 tables are loaded:
-
-1. `database/schema/00_create_database.sql` (or `database/tests/00_create_test_database.sql` for `CineBook_Test`)
-2. `database/schema/01_auth_tables.sql`
-3. `database/seed/01_seed_auth.sql`
-4. `database/security/00_tv1_auth_only_grants_template.sql` (minimum least-privilege grants for those 3 tables only)
-
-### Full database initialization order (TV1–TV4)
-Run in the following exact dependency order against the target database (`CineBook` or `CineBook_Test`):
-
-| Step | Script | Contents |
+| Step | File relative to database/ | Installs or loads |
 |---:|---|---|
-| 1 | `database/schema/00_create_database.sql` | Creates `CineBook` (run against `master`) |
-| 2 | `database/schema/01_auth_tables.sql` | `Users`, `Roles`, `UserRoles` (CI username, binary `RoleCode` CHECK, `IsActive` default `1`) |
-| 3 | `database/schema/02_cinema_tables.sql` | `Movies`, `Genres`, `MovieGenres`, `Rooms`, `SeatTypes`, `Seats`, `Showtimes`, `ShowtimeSeats` (with composite FKs & supporting UNIQUE keys) |
-| 4 | `database/schema/03_booking_payment_tables.sql` | `Bookings`, `Tickets`, `Payments` (with composite FKs & lifetime unique `(BookingId, PaymentType)`) |
-| 5 | `database/indexes/01_integrity_indexes.sql` | Required filtered unique index `UX_Tickets_ActiveSeat` on `Tickets (ShowtimeId, SeatId) WHERE Status = 'CONFIRMED'` |
-| 6 | `database/seed/01_seed_auth.sql` | 3 roles (`ADMIN`, `STAFF`, `CUSTOMER`) + 4 active demo accounts (BCrypt hashes; refuses to grant roles to conflicting pre-existing accounts) |
-| 7 | `database/seed/02_seed_cinema_catalog.sql` | 2 seat types (`STANDARD`, `VIP`), 6 genres, 9 movies, 21 `MovieGenres`, 3 rooms, 120 seats (40/room) |
-| 8 | `database/procedures/01_showtime_procedures.sql` | `dbo.CreateShowtime`, `dbo.UpdateShowtime`, `dbo.CancelShowtime` |
-| 9 | `database/triggers/01_showtime_triggers.sql` | `dbo.trg_Showtimes_EnforceScheduleIntegrity` (table-level defense for BR22/BR26/BR27/BR53) |
-| 10 | `database/seed/03_seed_demo_showtimes.sql` | 18 future demo showtimes + 720 `ShowtimeSeats` created transactionally via `dbo.CreateShowtime` |
-| 11 | `database/security/01_tv2_app_role_grants_template.sql` | Least-privilege `cinebook_app_role` grants across all 14 tables + TV2 scheduling procedures (no `db_owner`, no hardcoded passwords) |
+| 1 | `schema/01_auth_tables.sql` | Users, Roles, UserRoles and their constraints |
+| 2 | `schema/02_cinema_tables.sql` | Eight catalog, room, seat and scheduling tables with keys and constraints |
+| 3 | `schema/03_booking_payment_tables.sql` | Bookings, Tickets and Payments, including composite FKs and unique ledger postings |
+| 4 | `indexes/01_integrity_indexes.sql` | Filtered unique index UX_Tickets_ActiveSeat |
+| 5 | `seed/01_seed_auth.sql` | Three roles and four demo accounts |
+| 6 | `seed/02_seed_cinema_catalog.sql` | Seat types, genres, nine films, three rooms and 120 seats |
+| 7 | `procedures/01_showtime_procedures.sql` | CreateShowtime, UpdateShowtime, CancelShowtime |
+| 8 | `triggers/01_showtime_triggers.sql` | trg_Showtimes_EnforceScheduleIntegrity |
+| 9 | `seed/03_seed_demo_showtimes.sql` | Uses CreateShowtime and seeded rooms, movies and seats to generate future showtimes |
+| 10 | `procedures/02_booking_procedures.sql` | CreateBooking and CancelBookingAndRefund |
+| 11 | `views/01_revenue_ledger.sql` | RevenueLedger projects each successful payment or refund once |
+| 12 | `security/01_tv2_app_role_grants_template.sql` | Creates the runtime role and grants TV1/TV2 object permissions |
+| 13 | `security/02_tv4_reporting_grant.sql` | Grants SELECT on RevenueLedger to the existing role |
+| 14 | `security/03_tv3_booking_grants.sql` | Grants EXECUTE on both booking procedures to the existing role |
 
-> **Note for TV4:** Performance candidate indexes are intentionally excluded from `01_integrity_indexes.sql` so TV4 has a clean baseline for Day 5 index benchmarking.
+### Initialize CineBook_Test from PowerShell
 
-## 2. Creating a Disposable Test Database (`CineBook_Test`)
-
-Run from the repository root in PowerShell (adjust `-S` for your SQL Server instance, e.g. `localhost,1433` or `.\SQLEXPRESS`):
+The command creates the database if it is missing and preserves an existing database. Set `$testDb` to one of the listed test database names to initialize a separate module fixture. The older `database/tests/00_create_test_database.sql` drops and recreates `CineBook_Test`; it is excluded from this workflow.
 
 ```powershell
-$server = '.\SQLEXPRESS'
-
-# 1. Create clean disposable CineBook_Test
-sqlcmd -S $server -d master -E -C -b -i database\tests\00_create_test_database.sql
-
-# 2. Apply schema, integrity index, seed, procedures, trigger, and role grants
-$scripts = @(
-  'database\schema\01_auth_tables.sql',
-  'database\schema\02_cinema_tables.sql',
-  'database\schema\03_booking_payment_tables.sql',
-  'database\indexes\01_integrity_indexes.sql',
-  'database\seed\01_seed_auth.sql',
-  'database\seed\02_seed_cinema_catalog.sql',
-  'database\procedures\01_showtime_procedures.sql',
-  'database\triggers\01_showtime_triggers.sql',
-  'database\seed\03_seed_demo_showtimes.sql',
-  'database\security\01_tv2_app_role_grants_template.sql'
-)
-foreach ($f in $scripts) {
-  sqlcmd -S $server -d CineBook_Test -E -C -b -i $f
-  if ($LASTEXITCODE -ne 0) { throw "Failed at $f" }
+$server = 'localhost'
+$testDb = 'CineBook_Test'
+if ($testDb -notin @('CineBook_Test','CineBook_Test_TV3_local','CineBook_Reporting_Test')) {
+    throw "Select a test database."
 }
+sqlcmd -S $server -E -C -b -d master -Q "IF DB_ID(N'$testDb') IS NULL EXEC(N'CREATE DATABASE [$testDb]')"
+if ($LASTEXITCODE -ne 0) { throw "Failed to prepare $testDb" }
 
-# 3. Run TV2 constraint, procedure, and trigger verification suites
-sqlcmd -S $server -d CineBook_Test -E -C -b -i database\tests\01_verify_schema_and_constraints.sql
-sqlcmd -S $server -d CineBook_Test -E -C -b -i database\tests\02_test_showtime_procedures.sql
+$scripts = @(
+    'database/schema/01_auth_tables.sql',
+    'database/schema/02_cinema_tables.sql',
+    'database/schema/03_booking_payment_tables.sql',
+    'database/indexes/01_integrity_indexes.sql',
+    'database/seed/01_seed_auth.sql',
+    'database/seed/02_seed_cinema_catalog.sql',
+    'database/procedures/01_showtime_procedures.sql',
+    'database/triggers/01_showtime_triggers.sql',
+    'database/seed/03_seed_demo_showtimes.sql',
+    'database/procedures/02_booking_procedures.sql',
+    'database/views/01_revenue_ledger.sql',
+    'database/security/01_tv2_app_role_grants_template.sql',
+    'database/security/02_tv4_reporting_grant.sql',
+    'database/security/03_tv3_booking_grants.sql'
+)
+foreach ($script in $scripts) {
+    sqlcmd -S $server -E -C -b -d $testDb -i $script
+    if ($LASTEXITCODE -ne 0) { throw "Failed on $testDb at $script" }
+}
 ```
 
-## 3. Seeded Demo Accounts & Safety Guarantees
-
-Only BCrypt (`$2a$10`) hashes generated with Spring Security `BCryptPasswordEncoder` are stored in `database/seed/01_seed_auth.sql`. Do not reuse demo credentials outside local development, and never commit SQL Server login passwords.
+The auth seed validates accounts that already exist and raises `AUTH_SEED_CONFLICT` on a mismatch. The showtime seed creates 18 screenings starting tomorrow (UTC) when Showtimes is empty. To refresh expired schedules in a populated demo, create future screenings with `dbo.CreateShowtime` and retain ticket history.
 
 | Username | Role | Full Name | Local Demo Password |
 |---|---|---|---|
@@ -77,125 +67,69 @@ Only BCrypt (`$2a$10`) hashes generated with Spring Security `BCryptPasswordEnco
 | `customer01` | `CUSTOMER` | Nguyen Van A | `CustomerDemo123!` |
 | `customer02` | `CUSTOMER` | Tran Thi B | `CustomerDemo123!` |
 
-**Re-run safety (`01_seed_auth.sql`):**
-- Re-running `01_seed_auth.sql` on an already-seeded database where all 4 demo accounts match the canonical hashes, active state, and exact expected roles is an **idempotent no-op**.
-- Roles are granted **only** to rows newly inserted during that run (`OUTPUT INSERTED`).
-- If a pre-existing account already uses one of the demo usernames (`admin`, `staff01`, `customer01`, `customer02`) with different credentials, inactive status, or mismatched/missing roles, `01_seed_auth.sql` rolls back and raises error `50001` (`AUTH_SEED_CONFLICT`) rather than escalating privileges on the existing account.
+## Runtime permissions
 
-## 4. Least-Privilege SQL Server Permissions Guide
+Create a local SQL login in SSMS, map it to a database user in the target database, and keep its password outside Git. Step 12 adds the database user `cinebook_app` to `cinebook_app_role` if that user exists. For a different user or a later mapping, run `ALTER ROLE cinebook_app_role ADD MEMBER [your_database_user]` in the target database. Use a separate setup account for DDL and fixtures. The runtime user needs no `db_owner` membership.
 
-Do **not** grant `db_owner` to the Spring Boot runtime account (`cinebook_app`), and never commit its SQL Server login password to GitHub.
+| Module | Effective access supplied by the scripts |
+|---|---|
+| TV1 Authentication | SELECT/INSERT on Users and UserRoles, SELECT on Roles. The optional `security/00_tv1_auth_only_grants_template.sql` supports the three-table auth-only setup. Step 12 includes its object grants in the full setup. |
+| TV2 Cinema | SELECT/INSERT/UPDATE on Movies, SELECT/INSERT/DELETE on MovieGenres, SELECT on Genres and SeatTypes, SELECT/INSERT on Rooms and Seats. SELECT on Showtimes and ShowtimeSeats. EXECUTE on the three showtime procedures for scheduling writes. |
+| TV3 Booking | SELECT on Bookings, Tickets and Payments plus shared catalog and inventory reads. EXECUTE on CreateBooking and CancelBookingAndRefund for transactional writes. |
+| TV4 Reporting | SELECT on RevenueLedger. The movie query also reads Bookings, Showtimes and Movies through the existing role grants. |
 
-### 4.1. Minimum Authentication Permissions for TV1 (3-Table-Only Setup)
-When only `dbo.Users`, `dbo.Roles`, and `dbo.UserRoles` have been initialized:
+## SQL verification on disposable databases
 
-1. Locally in SSMS (or `sqlcmd` using an admin session), create the SQL Login `cinebook_app` with a local password stored only in your environment (`$env:DB_PASSWORD`) and map it to database user `cinebook_app` in the target database:
-   ```sql
-   -- Run locally (never commit real passwords)
-   -- In master: CREATE LOGIN cinebook_app WITH PASSWORD = '<local-strong-password>';
-   -- In CineBook (or CineBook_Test):
-   CREATE USER cinebook_app FOR LOGIN cinebook_app;
-   ```
-2. Run `database/security/00_tv1_auth_only_grants_template.sql` against that database. It creates `cinebook_app_role`, maps `cinebook_app` into it, and grants **only** the minimum statements needed by `AccountRepository`:
-   ```sql
-   GRANT SELECT, INSERT ON dbo.Users     TO cinebook_app_role;
-   GRANT SELECT         ON dbo.Roles     TO cinebook_app_role;
-   GRANT SELECT, INSERT ON dbo.UserRoles TO cinebook_app_role;
-   ```
-   - `SELECT` on `dbo.Users`, `dbo.Roles`, `dbo.UserRoles` supports login (`loadUserByUsername`) and active-account session checks (`isActive`).
-   - `INSERT` on `dbo.Users` and `dbo.UserRoles` supports public `CUSTOMER` registration (`insertUser`, `assignCustomer`).
-   - No `UPDATE`, `DELETE`, or `db_owner` permissions are granted to the runtime principal.
-3. **Disposable test DB cleanup for `SqlServerRegistrationTests`:** TV1's `SqlServerRegistrationTests` cleans up its synthetic `tv1-*` test rows via `DELETE FROM dbo.UserRoles` and `DELETE FROM dbo.Users`. Grant those two `DELETE` statements **only** on a disposable test database (e.g. `CineBook_Test`) to your test login—never on the demo/production `CineBook` database:
-   ```sql
-   -- Disposable CineBook_Test ONLY:
-   GRANT DELETE ON dbo.UserRoles TO cinebook_app_role;
-   GRANT DELETE ON dbo.Users     TO cinebook_app_role;
-   ```
-
-### 4.2. Full TV1 + TV2 Day 2 Permissions (All 14 Tables + Showtime Procedures)
-Once all 14 tables and TV2 procedures are installed, run `database/security/01_tv2_app_role_grants_template.sql`. In addition to the 3 auth tables above, it grants:
-- `SELECT, INSERT, UPDATE` on `dbo.Movies`; `SELECT, INSERT, DELETE` on `dbo.MovieGenres`; `SELECT` on `dbo.Genres`, `dbo.SeatTypes`; `SELECT, INSERT` on `dbo.Rooms`, `dbo.Seats`
-- `SELECT` only on `dbo.Showtimes`, `dbo.ShowtimeSeats`, `dbo.Bookings`, `dbo.Tickets`, `dbo.Payments`
-- `EXECUTE` on `dbo.CreateShowtime`, `dbo.UpdateShowtime`, `dbo.CancelShowtime` (SQL Server ownership chaining permits writes inside these `dbo` procedures without direct table DML)
-
-As TV3 and TV4 add booking procedures and reporting views, TV1 will extend `cinebook_app_role` with `EXECUTE` on `dbo.CreateBooking`, `dbo.CancelBookingAndRefund`, and `SELECT` on TV4's reporting views.
-
-## 5. Re-Preparing Valid Demo Showtimes Prior to the Defense Date
-
-`database/seed/03_seed_demo_showtimes.sql` anchors its 18 demo showtimes to tomorrow (`DATEADD(day, 1, SYSUTCDATETIME())`) and skips execution if `dbo.Showtimes` already contains rows. If the database was seeded days earlier (e.g. on Day 2) and the defense takes place later (e.g. Day 7), earlier showtimes will have passed (`StartUtc <= SYSUTCDATETIME()`) and will no longer be eligible for booking, updating, or cancellation (BR25–BR27).
-
-Before Day 6 rehearsal / Day 7 defense, re-prepare valid future showtimes using one of the two supported workflows below:
-
-### Option A (Recommended for clean defense DB & Day 6 backup) – Full clean rebuild
-Rebuild the demo database from scratch right before Day 6 rehearsal/backup so every script is verified in order and all 18 seeded showtimes fall cleanly after the defense date:
-
-1. Drop and recreate the demo database (or build a fresh DB via `00_create_database.sql`), then run Steps 2–11 from Section 1 in order.
-2. `03_seed_demo_showtimes.sql` will automatically schedule 18 valid future showtimes starting tomorrow at `02:00 UTC` (`09:00 Asia/Ho_Chi_Minh`) across `ROOM-01`–`ROOM-03` with 40 active `ShowtimeSeats` each.
-3. Run TV3/TV4 demo fixtures if needed, verify all future showtimes have `StartUtc > SYSUTCDATETIME()`, and take TV4's Day 6 backup.
-
-### Option B (Keep existing historical bookings/revenue data) – Add fresh future showtimes via `dbo.CreateShowtime`
-If the demo database already holds historical `Bookings`, `Tickets`, and `Payments` needed for TV4's revenue report demo, **do NOT delete sold showtimes** (prohibited by BR26/BR27, foreign keys, and `trg_Showtimes_EnforceScheduleIntegrity`):
-
-1. **Optional cleanup of expired unsold showtimes only:** If you want to clear old unsold demo slots first, delete only `Showtimes` that have zero `Bookings` and zero `Tickets` (remove child `ShowtimeSeats` first):
-   ```sql
-   DELETE ss
-   FROM dbo.ShowtimeSeats ss
-   JOIN dbo.Showtimes s ON s.ShowtimeId = ss.ShowtimeId
-   WHERE s.StartUtc <= SYSUTCDATETIME()
-     AND NOT EXISTS (SELECT 1 FROM dbo.Bookings b WHERE b.ShowtimeId = s.ShowtimeId)
-     AND NOT EXISTS (SELECT 1 FROM dbo.Tickets  t WHERE t.ShowtimeId = s.ShowtimeId);
-
-   DELETE s
-   FROM dbo.Showtimes s
-   WHERE s.StartUtc <= SYSUTCDATETIME()
-     AND NOT EXISTS (SELECT 1 FROM dbo.Bookings b WHERE b.ShowtimeId = s.ShowtimeId)
-     AND NOT EXISTS (SELECT 1 FROM dbo.Tickets  t WHERE t.ShowtimeId = s.ShowtimeId);
-   ```
-   *(If `dbo.Showtimes` is now completely empty, you may re-run `database/seed/03_seed_demo_showtimes.sql` directly.)*
-2. **Schedule fresh defense-window showtimes without touching history:** When historical showtimes remain in `dbo.Showtimes`, schedule new future slots for the defense day (and the next day) directly via `dbo.CreateShowtime` so every new showtime respects the 15-minute gap and snapshots active `ShowtimeSeats`:
-   ```sql
-   DECLARE @AdminId int = (SELECT UserId FROM dbo.Users WHERE Username = N'admin');
-   DECLARE @MovieId int = (SELECT MovieId FROM dbo.Movies WHERE Title = N'Interstellar');
-   DECLARE @RoomId  int = (SELECT RoomId  FROM dbo.Rooms  WHERE RoomCode = N'ROOM-01');
-   -- Example: tomorrow 12:00 UTC (19:00 Asia/Ho_Chi_Minh), safely > 30 min in the future for booking & cancel demos
-   DECLARE @StartUtc datetime2(3) = DATEADD(hour, 12, CAST(DATEADD(day, 1, CAST(SYSUTCDATETIME() AS date)) AS datetime2(3)));
-
-   EXEC dbo.CreateShowtime
-       @ActorId       = @AdminId,
-       @MovieId       = @MovieId,
-       @RoomId        = @RoomId,
-       @StartUtc      = @StartUtc,
-       @StandardPrice = 75000,
-       @VipPrice      = 110000;
-   ```
-3. Verify that your demo showtimes are strictly future (and at least 35+ minutes ahead of the live demo time if demonstrating customer cancellation's 30-minute rule):
-   ```sql
-   SELECT ShowtimeId, MovieId, RoomId, StartUtc, EndUtc, Status
-   FROM dbo.Showtimes
-   WHERE Status = 'SCHEDULED'
-     AND StartUtc > DATEADD(minute, 35, SYSUTCDATETIME())
-   ORDER BY StartUtc, RoomId;
-   ```
-
-## TV4 Day 2 reporting
-
-From the repository root, create a dedicated `CineBook_Reporting_Test` database and apply the full TV2 initialization sequence above to it, starting with the auth tables. Use an otherwise empty payment ledger for the December 1–3 fixture dates. The SQLCMD includes in the verification script resolve relative to the repository root.
+Initialize each target with the sequence above. Use the setup account and run from the repository root. This helper stops at the first SQL error.
 
 ```powershell
-$reportDb = 'CineBook_Reporting_Test'
-$scripts = 'database/views/01_revenue_ledger.sql',
-           'database/tests/03_reporting_fixture.sql',
-           'database/tests/04_verify_reporting.sql'
-foreach ($script in $scripts) {
-    sqlcmd -S localhost -E -C -b -d $reportDb -i $script
-    if ($LASTEXITCODE -ne 0) { throw "Failed to run $script" }
+function Invoke-TestSql($db, $file) {
+    sqlcmd -S $server -E -C -b -d $db -i $file
+    if ($LASTEXITCODE -ne 0) { throw "$db failed at $file" }
 }
+
+# TV2: seeded schema, constraints, showtime procedures and trigger
+Invoke-TestSql 'CineBook_Test' 'database/tests/01_verify_schema_and_constraints.sql'
+Invoke-TestSql 'CineBook_Test' 'database/tests/02_test_showtime_procedures.sql'
+
+# TV3: the fixture defines a temporary procedure needed in the SAME connection
+sqlcmd -S $server -E -C -b -d CineBook_Test_TV3_local -i database/tests/booking_fixture.sql,database/tests/03_test_booking_procedures.sql
+if ($LASTEXITCODE -ne 0) { throw 'Booking verification failed' }
+
+# TV4: five reconciliation postings for Dec 1–2, 2026
+Invoke-TestSql 'CineBook_Reporting_Test' 'database/tests/03_reporting_fixture.sql'
+Invoke-TestSql 'CineBook_Reporting_Test' 'database/tests/04_verify_reporting.sql'
 ```
 
-Rerun the same sequence to verify again. The fixture reserves room TV4-RECON atomically and verification checks its existing data. The test suite temporarily isolates subsets of its payments and rolls back each scenario. Use a setup account for fixture and verification.
+TV3's SQL suite creates its own room, seats and screenings. For concurrent bookings, follow the [two-session instructions](tests/booking_concurrency/README.md) on the dedicated booking database with READ_COMMITTED_SNAPSHOT OFF. TV1 exercises registration through its Maven suite below.
 
-For Day 3, bind local midnight on `from` and midnight on `to.plusDays(1)` in Asia/Ho_Chi_Minh as UTC datetime2(3) parameters. Pass these to the statements in `queries/01_daily_revenue.sql` and `queries/02_movie_revenue.sql` as @FromUtc and @ToUtcExclusive (use bound JDBC placeholders). The first row has a NULL date or movieId and carries the three header totals. Map the remaining rows to the API items. TV1 should apply `GRANT SELECT ON OBJECT::dbo.RevenueLedger TO cinebook_app_role;` after view installation. The movie query also uses the existing SELECT grants on Bookings, Showtimes and Movies.
+### TV4 Day 2 reporting
 
-[Day 2 evidence and benchmark parameters](../docs/evidence/tv4-day2-sql-reporting.md)
+Keep the reporting fixture separate from booking tests. Use a freshly seeded reporting catalog for the HTTP assertions (Interstellar, Inception and Dune: Part Two have IDs 1, 2 and 3) and no unrelated payments on December 1–3, 2026. The fixture reuses its reserved room on a rerun. The SQL verifier includes `database/queries/01_daily_revenue.sql` and `database/queries/02_movie_revenue.sql` from the repository root. [Reporting verification](../docs/evidence/tv4-day3-reporting-api.md)
 
-For the Day 3 backend, apply `database/security/02_tv4_reporting_grant.sql` after installing the view and the TV2 application role. See the [HTTP integration results and frontend handoff](../docs/evidence/tv4-day3-reporting-api.md).
+## Maven integration tests
+
+Use Java 25 and the Maven Wrapper in `backend/`. Run each row separately with the indicated database, a user mapped there, and only that row's flag enabled.
+
+| Module and suites | Database | Flag | Fixture and test-only permissions |
+|---|---|---|---|
+| TV1 SqlServerRegistrationTests + TV2 CinemaSqlServerTests & ShowtimeSqlServerTests | CineBook_Test | CINEBOOK_SQL_TESTS | Use the initialized catalog, auth seed and showtime procedures. Grant the separate test database user DELETE on UserRoles, Users, Movies, Seats, Rooms, ShowtimeSeats and Showtimes only in CineBook_Test for synthetic row cleanup (never on the runtime account or demo CineBook database). MovieGenres DELETE is already in the application role. |
+| TV3 BookingSqlServerTests | CineBook_Test_TV3_local | CINEBOOK_BOOKING_SQL_TESTS | Run without concurrent writers. Provide an unsold scheduled screening and a screening more than one hour ahead with STANDARD and VIP seats free. The test user needs fixture UPDATE on Seats.IsActive and Showtimes.Status. Inventory updates roll back; purchases and refunds remain in this test database. |
+| TV4 SqlServerReportingTests | CineBook_Reporting_Test | CINEBOOK_REPORTING_TESTS | Load the TV4 fixture above. Use the runtime role, seeded accounts and reporting view grant. |
+
+Grant cleanup and fixture permissions directly to the **test database user** only in its disposable database. For example, in a fresh PowerShell session from the repository root, run the TV1/TV2 row as follows. Substitute the database, flag and login from the table for the other rows.
+
+```powershell
+$env:DB_URL = 'jdbc:sqlserver://localhost:1433;databaseName=CineBook_Test;encrypt=true;trustServerCertificate=true'
+$env:DB_USERNAME = 'cinebook_test_runner'
+$env:DB_PASSWORD = (Get-Credential -UserName $env:DB_USERNAME -Message 'Test SQL login').GetNetworkCredential().Password
+$env:CINEBOOK_SQL_TESTS = 'true'
+Push-Location backend
+try {
+    .\mvnw.cmd test
+    if ($LASTEXITCODE -ne 0) { throw 'Maven tests failed' }
+} finally {
+    Pop-Location
+    Remove-Item Env:CINEBOOK_SQL_TESTS
+}
+```
