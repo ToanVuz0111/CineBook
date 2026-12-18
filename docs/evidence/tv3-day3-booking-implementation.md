@@ -1,5 +1,25 @@
 # TV3 Day 3 — Customer booking
 
+## Pre-merge verification for Team Leader review
+
+On 18 December 2026 the clean feature branch integrated `origin/develop` at `38a759771ced072565286d39fb4b71b701533219`. The tested merge commit on `feature/booking` was `9ed7032f75068390d2396e545f9df223540a421b`, with TV3 parent `a892720`. Git resolved the merge without conflicts. The application and tests came from that commit. The [TV3 role grant](../../database/security/03_tv3_booking_grants.sql) and this evidence update are working-tree additions for review.
+
+| Verification | Observed result | Status |
+|---|---|---|
+| Full Maven suite on fresh TV3 database | 66 discovered, 61 passed, 0 failed, 0 errors, 5 reporting tests skipped. Enabled SQL integration for registration, cinema and booking. Both BookingSqlServerTests passed. | PASS |
+| Reporting integration on its designated fixture | Ran the five skipped SqlServerReportingTests separately against a newly created CineBook_Reporting_Test. All 5 passed with 0 failures, errors or skips. Across both runs all 66 distinct Maven tests passed. | PASS |
+| Day 2 transaction tests | Installed schema, indexes, seeds, scheduling procedures, trigger and both booking procedures in a new TV3 database. The sequential SQL suite exited 0, including failure rollback, historical prices, refund and resale. | PASS |
+| Day 2 concurrency | Both sqlcmd sessions exited 0. B03 rejected the second purchase with 51012. B16 rejected the second refund with 51015. B18/B19 passed in both lock orders, including repricing to 99000 and zero bookings when cancellation won. | PASS |
+| Least-privilege application access | Connected with a temporary SQL login mapped only to the shared application role in the TV3 database. Verified zero effective INSERT, UPDATE and DELETE privileges on each of Bookings, Tickets and Payments. The login was neither sysadmin nor db_owner. It successfully called both booking procedures, purchasing and refunding 75000 VND. The temporary user and login were removed. | PASS |
+| Packaged application and customer page | The packaged Spring Boot application connected with that same SQL login. The TV2 movie API returned nine active movies. Headless Chrome signed in, loaded all nine options on the customer page and opened history and payment detail. | PASS |
+| Browse showtimes and finish checkout from the catalog | Selecting a movie reached the unavailable state. A direct GET to /api/showtimes with the selected movieId returned HTTP 404. The public seat inventory endpoint is a separate TV3 route. | BLOCKED_BY_TV2_DAY4 |
+
+The merged SecurityConfig and booking contracts remain compatible with the TV3 controller, service, repository and DTOs. The SQL fixture tests use setup privileges for fixture changes. The runtime checks above used a separate SQL-authenticated connection against the application role. Neither existing demo data nor an existing test database was reset. The two new fixture databases were retained for review.
+
+**TV1 handoff.** Include the TV3 role grant after the application role and both procedures in the deployment order. The grant was applied only in the new test database. The Team Leader can review the merge and grant together. TV2 owns the public showtime list needed for the remaining browser checkout test.
+
+## Original Day 3 verification before integration
+
 The customer page and four booking endpoints are implemented on `feature/booking` at base HEAD `a86e3f8` plus local changes. The common ancestor with develop is `90a1703`. On 18 December 2026, develop pointed to `38a7597`. The branches had diverged. Verification used the feature checkout.
 
 ## HTTP interface
