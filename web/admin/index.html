@@ -16,7 +16,8 @@
 </div></header>
 <main class="frame main-frame"><div id="notice" class="alert" role="status" aria-live="polite" hidden></div>
     <section class="hero area"><div class="hero-copy"><h1>Quản trị rạp<span class="dot">.</span></h1>
-    <p>Quản lý danh mục phim, phòng chiếu, sơ đồ ghế và lịch chiếu (P0 · TV2). Khu vực báo cáo doanh thu sẽ được nối thêm bởi TV4.</p>
+    <p>Quản lý phim, phòng chiếu, lịch chiếu và đặt vé.</p>
+    <a class="btn btn-primary" href="#revenue">Báo cáo doanh thu</a>
     <a class="btn btn-outline-light" href="/">Về trang chủ</a></div></section>
 
     <section id="cinema-admin-workspace" class="cinema-section" aria-label="Quản lý rạp chiếu">
@@ -193,6 +194,31 @@
     <section class="my-4" id="booking-list"><h2>Booking management</h2></section>
     <section><h2>Booking detail</h2><div id="detail" aria-live="polite">Select a booking to view tickets and payments.</div></section>
     <script type="module" src="/js/booking-management.js"></script>
+    <section id="revenue" class="cinema-section my-4" aria-labelledby="revenue-title">
+        <h2 id="revenue-title">Báo cáo doanh thu</h2>
+        <form id="revenue-filter" class="d-flex flex-wrap align-items-end gap-3 my-3" novalidate>
+            <label>Từ ngày<input class="form-control" type="date" name="from" required></label>
+            <label>Đến ngày<input class="form-control" type="date" name="to" required></label>
+            <button type="submit" class="btn btn-primary">Xem báo cáo</button>
+        </form>
+        <p id="revenue-status" role="status"></p>
+        <div id="revenue-results" hidden>
+            <dl class="row g-3">
+                <div class="col-12 col-md-4"><dt>Tổng doanh thu</dt><dd id="revenue-gross" class="fs-4"></dd></div>
+                <div class="col-12 col-md-4"><dt>Tổng tiền hoàn</dt><dd id="revenue-refund" class="fs-4"></dd></div>
+                <div class="col-12 col-md-4"><dt>Doanh thu thuần</dt><dd id="revenue-net" class="fs-4"></dd></div>
+            </dl>
+            <div class="row g-3">
+                <div class="col-12 col-lg-5"><div class="cinema-card"><h3>Theo ngày</h3>
+                    <table class="table"><thead><tr><th>Ngày</th><th class="text-end">Doanh thu thuần</th></tr></thead><tbody id="revenue-days"></tbody></table>
+                </div></div>
+                <div class="col-12 col-lg-7"><div class="cinema-card"><h3>Theo phim</h3>
+                    <table class="table"><thead><tr><th>Hạng</th><th>Phim</th><th class="text-end">Doanh thu thuần</th></tr></thead><tbody id="revenue-movies"></tbody></table>
+                </div></div>
+            </div>
+        </div>
+    </section>
+    <script type="module" src="/js/reporting.js"></script>
 </main>
 <footer class="frame footer"><a href="/">CineBook</a><span>Rạp chiếu phim</span></footer>
 </body></html>
