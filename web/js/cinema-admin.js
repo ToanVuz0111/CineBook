@@ -1,11 +1,14 @@
 import {api} from "./api.js";
 import {notice} from "./navigation.js";
+import {initShowtimeManager} from "./showtime-manage.js";
 
 const tabButtons = document.querySelectorAll("[data-admin-tab]");
 const panels = {
     movies: document.querySelector("#panel-movies"),
-    rooms: document.querySelector("#panel-rooms")
+    rooms: document.querySelector("#panel-rooms"),
+    showtimes: document.querySelector("#panel-showtimes")
 };
+const showtimeManager = initShowtimeManager(panels.showtimes);
 
 /* Movie management elements */
 const movieSearchForm = document.querySelector("#admin-movie-filter");
@@ -68,6 +71,7 @@ for (const btn of tabButtons) {
             if (panel) panel.hidden = key !== target;
         }
         if (target === "rooms" && state.rooms.length === 0) loadRooms();
+        if (target === "showtimes") showtimeManager?.refreshAll();
     });
 }
 

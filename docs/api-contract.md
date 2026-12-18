@@ -400,7 +400,13 @@ Cancel (`POST /showtimes/{id}/cancel`) returns HTTP 200 with `{"showtimeId":501,
 
 GET /showtimes?movieId=1&date=2026-12-20
 
-The endpoint returns publicly accessible showtimes matching the provided filters.
+Optional query parameters:
+- `movieId`: positive integer movie filter.
+- `roomId`: positive integer room filter.
+- `date`: local calendar date (`YYYY-MM-DD`, interpreted in `Asia/Ho_Chi_Minh` and queried as a half-open UTC interval `[fromUtc, toUtc)`).
+- `status`: `SCHEDULED` (default when omitted), `CANCELLED`, or `ALL`.
+
+Returns HTTP 200 with a JSON array of showtime objects (Section 7.2 shape) ordered by `startTime ASC, showtimeId ASC`. `GET /showtimes/{id}` returns a single showtime object (HTTP 200) or `404 SHOWTIME_NOT_FOUND`.
 
 ## 8. Booking and Payment
 
