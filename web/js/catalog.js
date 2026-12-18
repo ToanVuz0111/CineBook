@@ -41,15 +41,16 @@ async function loadMovieShowtimes(movieId, dateValue, listEl, statusEl) {
     try {
         const items = await api(`/api/showtimes?${qs.toString()}`);
         if (seq !== state.showtimeSeq) return;
-        if (!items.length) {
+        const upcoming = items.filter(st => st.status === "SCHEDULED" && Date.parse(st.startTime) > Date.now());
+        if (!upcoming.length) {
             statusEl.textContent = dateValue
-                ? `Chưa có suất chiếu vào ngày ${dateValue}.`
-                : "Hiện chưa có suất chiếu nào cho phim này.";
+                ? `Chưa có suất chiếu sắp tới vào ngày ${dateValue}.`
+                : "Hiện chưa có suất chiếu sắp tới cho phim này.";
             statusEl.hidden = false;
             return;
         }
         statusEl.hidden = true;
-        for (const st of items) {
+        for (const st of upcoming) {
             const slot = document.createElement("div");
             slot.className = "showtime-pill";
             const time = document.createElement("strong");

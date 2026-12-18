@@ -218,13 +218,25 @@ export function initShowtimeManager(root) {
         }
     }
 
+    async function fetchAllMovies() {
+        const all = [];
+        let page = 0;
+        while (true) {
+            const data = await api(`/api/movies?page=${page}&size=100`);
+            const items = data.items || [];
+            all.push(...items);
+            if (++page >= data.totalPages || !items.length) break;
+        }
+        return all;
+    }
+
     async function refreshAll() {
         try {
-            const [moviePage, rooms] = await Promise.all([
-                api("/api/movies?page=0&size=100"),
+            const [movies, rooms] = await Promise.all([
+                fetchAllMovies(),
                 api("/api/rooms")
             ]);
-            state.movies = moviePage.items || [];
+            state.movies = movies;
             state.rooms = rooms || [];
             state.movieById = new Map(state.movies.map(m => [m.movieId, m]));
             state.roomById = new Map(state.rooms.map(r => [r.roomId, r]));

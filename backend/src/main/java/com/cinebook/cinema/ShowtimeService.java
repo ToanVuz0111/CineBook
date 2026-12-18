@@ -43,6 +43,9 @@ public class ShowtimeService {
             toUtc = localDate.plusDays(1).atStartOfDay(CINEMA_ZONE)
                     .withZoneSameInstant(ZoneOffset.UTC)
                     .toLocalDateTime();
+            if (!isWithinSqlServerDateTime2(fromUtc) || !isWithinSqlServerDateTime2(toUtc)) {
+                throw CinemaErrors.validation("Date is outside the supported SQL Server range.");
+            }
         }
 
         String statusFilter = parseStatusFilter(statusStr);
@@ -131,9 +134,23 @@ public class ShowtimeService {
     }
 
     private static LocalDateTime toUtcMillis(OffsetDateTime time) {
-        return time.withOffsetSameInstant(ZoneOffset.UTC)
+        LocalDateTime utc = time.withOffsetSameInstant(ZoneOffset.UTC)
                 .toLocalDateTime()
                 .truncatedTo(ChronoUnit.MILLIS);
+        if (!isWithinSqlServerWriteRange(utc)) {
+            throw CinemaErrors.validation("Start time is outside the supported SQL Server range.");
+        }
+        return utc;
+    }
+
+    private static boolean isWithinSqlServerDateTime2(LocalDateTime utc) {
+        int year = utc.getYear();
+        return year >= 1 && year <= 9999;
+    }
+
+    private static boolean isWithinSqlServerWriteRange(LocalDateTime utc) {
+        int year = utc.getYear();
+        return year >= 1 && year <= 9998;
     }
 
     private static OffsetDateTime toCinemaOffset(LocalDateTime utc) {

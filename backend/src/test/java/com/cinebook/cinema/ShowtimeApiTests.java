@@ -100,6 +100,29 @@ class ShowtimeApiTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
+        for (String outOfRangeDate : List.of("0001-01-01", "+10000-01-01")) {
+            mvc.perform(get("/api/showtimes").param("date", outOfRangeDate))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        }
+
+        String outOfRangeStart = """
+                {
+                  "movieId": 1,
+                  "roomId": 2,
+                  "startTime": "9999-12-31T23:55:00+00:00",
+                  "standardPrice": 75000,
+                  "vipPrice": 110000
+                }
+                """;
+        mvc.perform(post("/api/showtimes").with(asRole(1, "admin", Role.ADMIN)).with(csrf())
+                        .contentType("application/json").content(outOfRangeStart))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        verify(showtimes, never()).findShowtimes(any(), any(), any(), any(), any());
+        verify(showtimes, never()).createShowtime(anyInt(), anyInt(), anyInt(), any(), anyLong(), anyLong());
+
         when(showtimes.findShowtimeById(999)).thenReturn(Optional.empty());
         mvc.perform(get("/api/showtimes/999"))
                 .andExpect(status().isNotFound())
