@@ -1,5 +1,6 @@
 package com.cinebook.cinema;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ShowtimeSqlServerTests {
     @Autowired ShowtimeService showtimeService;
     @Autowired JdbcTemplate jdbc;
+
+    @BeforeEach
+    void requireTestDatabase() {
+        String database = jdbc.queryForObject("SELECT DB_NAME()", String.class);
+        assertThat(database).matches("CineBook_Test(?:_[A-Za-z0-9_]+)?");
+    }
 
     @Test
     void createUpdateGapRoomMoveCancelAndErrorMappingAgainstSqlServer() {

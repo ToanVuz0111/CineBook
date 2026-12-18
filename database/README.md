@@ -113,7 +113,7 @@ Use Java 25 and the Maven Wrapper in `backend/`. Run each row separately with th
 
 | Module and suites | Database | Flag | Fixture and test-only permissions |
 |---|---|---|---|
-| TV1 SqlServerRegistrationTests + TV2 CinemaSqlServerTests | CineBook_Test | CINEBOOK_SQL_TESTS | Use the initialized catalog and auth seed. Grant the test user DELETE on UserRoles, Users, Movies, Seats and Rooms for its synthetic rows. MovieGenres DELETE is already in the application role. |
+| TV1 SqlServerRegistrationTests + TV2 CinemaSqlServerTests & ShowtimeSqlServerTests | CineBook_Test | CINEBOOK_SQL_TESTS | Use the initialized catalog, auth seed and showtime procedures. Grant the separate test database user DELETE on UserRoles, Users, Movies, Seats, Rooms, ShowtimeSeats and Showtimes only in CineBook_Test for synthetic row cleanup (never on the runtime account or demo CineBook database). MovieGenres DELETE is already in the application role. |
 | TV3 BookingSqlServerTests | CineBook_Test_TV3_local | CINEBOOK_BOOKING_SQL_TESTS | Run without concurrent writers. Provide an unsold scheduled screening and a screening more than one hour ahead with STANDARD and VIP seats free. The test user needs fixture UPDATE on Seats.IsActive and Showtimes.Status. Inventory updates roll back; purchases and refunds remain in this test database. |
 | TV4 SqlServerReportingTests | CineBook_Reporting_Test | CINEBOOK_REPORTING_TESTS | Load the TV4 fixture above. Use the runtime role, seeded accounts and reporting view grant. |
 
