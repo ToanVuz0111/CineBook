@@ -1,6 +1,25 @@
 # TV3 Day 4 — Cancellation, counter sales and booking management
 
-## Integration baseline
+## Pre-merge verification after TV2 Day 4 · 18 December 2026
+
+Tested application commit `20b41e01370614dc6c4b8905f7d6dbe02622035a` on feature/booking. Merge `e550cc1` integrates reviewed booking `3ecc7a7` with origin/develop `9f74c3a` (TV2 PR #12). The staff HTML conflict was resolved by retaining both workspaces. The admin page merged with the movie, room/seat, showtime and booking panels present. The API contract now includes JSON examples for both management searches.
+
+The packaged application used SQL Server database `CineBook_Test_TV3_D4_20b41e0`, initialized from the merged scripts. Browser sessions used the shared runtime role. Setup and Maven fixture permissions were separate. TV4 ran against its existing `CineBook_Reporting_Test` fixture. Both test databases were retained; all temporary test logins were removed.
+
+| Verification | Observed | Result |
+|---|---|---|
+| Maven Wrapper, Java 25 | Offline package with TV1/TV2 and TV3 SQL flags enabled: 77 discovered, 72 passed, five TV4 tests skipped. Targeted SqlServerReportingTests on its reporting fixture: 5/5 passed. Across the two runs: 77 distinct tests passed, zero failures or errors. | PASS |
+| SQL suites | TV2 schema/constraints and scheduling checks, TV3 sequential booking/refund assertions and TV4 reporting verification completed successfully. Both December fixture headers returned 420000 / 235000 / 185000 VND. | PASS |
+| Two-connection races | All eight scenarios passed: same seat, double refund, both orders of sale/update and sale/showtime cancellation, online/counter and counter/counter. The first harness attempt timed out waiting for buffered console output. Starting both SQLCMD sessions together completed the suite. | PASS |
+| Customer checkout and payment failure | Chrome 159 selected the movie and showtime 44 in the customer UI. Simulated failure returned 400 PAYMENT_FAILED; bookings/tickets/postings for that show remained 0/0/0 and both report totals stayed at baseline. Successful checkout returned 201, booking 22 and tickets 31/32 at 70000 and 110000 VND. | PASS |
+| Sold-seat rejection | A staff session that had already selected the same seat submitted after the online sale. The API returned 409 SEAT_UNAVAILABLE and counts stayed 1/2/1. | PASS |
+| Owner cancellation and resale at the counter | The owner confirmed cancellation in the browser and saw the refund. Counts became 1/2/2. Staff searched for customer02, refreshed the seat map and sold the released STANDARD seat. Booking 23 returned ticket 33 for 70000 VND. Both admin and staff found its counter attribution and opened its detail. Final counts: 2 bookings, 3 historical tickets and 3 postings. | PASS |
+| Vietnam time and start boundary | With Chrome set to America/Los_Angeles, the picker and management rows showed the Vietnam time 18:50 on 18 December. Already-started fixture 45 was absent from the picker; its real inventory returned two unavailable seats. Advancing the browser clock across the selected screening's start removed the choices and disabled purchase. | PASS |
+| Live revenue reconciliation | Both ADMIN report endpoints for 18 December matched the SQL ledger and their item sums before and after checkout. Gross/refund/net moved from 1469000/840000/629000 to 1719000/1020000/699000 VND. The delta was +250000 gross, +180000 refunds and +70000 net. | PASS |
+
+The showtime-picker blocker from the initial review is closed. No outstanding blocker for the requested pre-merge flows. A live database outage was outside this run (NOT RUN).
+
+## Initial review baseline (before TV2 PR #12)
 
 On 18 December 2026, the feature checkout was clean at `16fe789` before implementation. Fetching GitHub confirmed develop at `29942d8`, three commits ahead and zero behind this checkout. Its tree differed only in the root and database READMEs. The automatic approval review rejected the proposed fast-forward under the no-merge instruction. Day 4 therefore runs on `16fe789` plus the working-tree changes. The current develop reference was inspected separately.
 
@@ -46,7 +65,7 @@ From the repository root, change to `backend/`. On PowerShell run `.\mvnw.cmd te
 
 For SQL regression, run booking_fixture.sql followed by 03_test_booking_procedures.sql in the same test connection. Then follow the [two-session instructions](../../database/tests/booking_concurrency/README.md). Run the sequential, concurrent and Java fixture tests at separate times. Successful test sales and refunds remain in the dedicated test database.
 
-## Verification results
+## Initial verification results (before TV2 PR #12)
 
 | Check | Observed result | Status |
 |---|---|---|
@@ -63,6 +82,6 @@ For SQL regression, run booking_fixture.sql followed by 03_test_booking_procedur
 
 The exact 30-minute result is a deterministic predicate test. The two viewport checks verified horizontal fit at 390 and 1280 pixels on the customer page.
 
-## Day 5 handoff
+## Initial handoff (superseded by the pre-merge run above)
 
 Integrate the TV2 showtime controller through the team's normal Git workflow, then repeat online and counter checkout starting at the movie picker on desktop and mobile. Re-run the eight two-session races and compare the resulting charge/refund postings against reporting. Verify the deployment login separately from the disposable SQL principal used here. No schema, procedure signature or shared security matcher change is required.
