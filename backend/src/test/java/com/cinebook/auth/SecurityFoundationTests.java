@@ -102,6 +102,57 @@ class SecurityFoundationTests {
         mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "POST, /api/auth/register, ALL",
+            "POST, /api/auth/login, ALL",
+            "POST, /api/auth/logout, ADMIN STAFF CUSTOMER",
+            "GET, /api/auth/me, ADMIN STAFF CUSTOMER",
+            "GET, /api/auth/csrf, ALL",
+            "GET, /api/movies, ALL",
+            "GET, /api/movies/1, ALL",
+            "POST, /api/movies, ADMIN",
+            "PUT, /api/movies/1, ADMIN",
+            "PATCH, /api/movies/1/status, ADMIN",
+            "GET, /api/genres, ALL",
+            "GET, /api/rooms, ADMIN STAFF",
+            "POST, /api/rooms, ADMIN",
+            "GET, /api/rooms/1/seats, ADMIN STAFF",
+            "POST, /api/rooms/1/seats, ADMIN",
+            "GET, /api/showtimes, ALL",
+            "GET, /api/showtimes/1, ALL",
+            "POST, /api/showtimes, ADMIN STAFF",
+            "PUT, /api/showtimes/1, ADMIN STAFF",
+            "POST, /api/showtimes/1/cancel, ADMIN STAFF",
+            "GET, /api/showtimes/1/seats, ALL",
+            "POST, /api/bookings, CUSTOMER",
+            "GET, /api/bookings/me, CUSTOMER",
+            "GET, /api/bookings/1, CUSTOMER ADMIN STAFF",
+            "POST, /api/bookings/1/cancel, CUSTOMER",
+            "GET, /api/staff/customers, STAFF",
+            "POST, /api/staff/bookings, STAFF",
+            "GET, /api/admin/bookings, ADMIN STAFF",
+            "GET, /api/reports/revenue/daily, ADMIN",
+            "GET, /api/reports/revenue/movies, ADMIN",
+            "GET, /api/health, ALL",
+            "GET, /api/health/database, ALL"
+    })
+    void p0AccessByMethodAndRole(String method, String path, String access) throws Exception {
+        var verb = org.springframework.http.HttpMethod.valueOf(method);
+        boolean isPublic = access.equals("ALL");
+        authorizationMvc.perform(request(verb, path).with(csrf()))
+                .andExpect(status().is(isPublic ? 204 : 401));
+        for (Role role : Role.values()) {
+            boolean allowed = isPublic || List.of(access.split(" ")).contains(role.name());
+            authorizationMvc.perform(request(verb, path).with(csrf()).with(user("member").roles(role.name())))
+                    .andExpect(status().is(allowed ? 204 : 403));
+        }
+        if (!method.equals("GET")) {
+            authorizationMvc.perform(request(verb, path).with(user("multi").roles("ADMIN", "STAFF", "CUSTOMER")))
+                    .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        }
+    }
+
     @Test
     void authorizationDistinguishesMethodsRolesAndDeniedRoutes() throws Exception {
         authorizationMvc.perform(get("/api/movies/1")).andExpect(status().isNoContent());
