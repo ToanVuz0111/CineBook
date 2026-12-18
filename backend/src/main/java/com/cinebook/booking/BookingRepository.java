@@ -35,11 +35,15 @@ class BookingRepository {
     }
 
     Confirmation create(int customer, int show, String seats, String outcome) {
+        return create(customer, customer, false, show, seats, outcome);
+    }
+
+    Confirmation create(int actor, int customer, boolean counter, int show, String seats, String outcome) {
         return jdbc.execute((ConnectionCallback<Confirmation>) connection -> {
             try (CallableStatement call = connection.prepareCall("{call dbo.CreateBooking(?,?,?,?,?,?)}")) {
-                call.setInt(1,customer);
+                call.setInt(1,actor);
                 call.setInt(2,customer);
-                call.setBoolean(3,false);
+                call.setBoolean(3,counter);
                 call.setInt(4,show);
                 call.setNString(5,seats);
                 call.setString(6,outcome);
@@ -96,6 +100,39 @@ class BookingRepository {
     }
 
     record Owned(int owner, Summary summary) {}
+    Refund cancel(int actor, int booking) {
+        return jdbc.queryForObject("EXEC dbo.CancelBookingAndRefund ?,?",
+                (r,n) -> new Refund(r.getInt("BookingId"),r.getString("Status"),r.getLong("RefundAmount")), actor,booking);
+    }
+
+    Page<Customer> customers(int page, int size, String search) {
+        String matches = """
+             FROM dbo.Users u WHERE u.IsActive=1 AND EXISTS (
+                SELECT 1 FROM dbo.UserRoles ur JOIN dbo.Roles r ON r.RoleId=ur.RoleId
+                WHERE ur.UserId=u.UserId AND r.RoleCode='CUSTOMER')
+             AND (?='' OR CHARINDEX(?,u.Username)>0 OR CHARINDEX(?,u.FullName)>0)
+            """;
+        long total = jdbc.queryForObject("SELECT COUNT_BIG(*)"+matches,Long.class,search,search,search);
+        var items = jdbc.query("SELECT u.UserId,u.Username,u.FullName"+matches+
+                " ORDER BY u.Username,u.UserId OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
+                (r,n) -> new Customer(r.getInt(1),r.getString(2),r.getString(3)),search,search,search,(long)page*size,size);
+        return new Page<>(items,page,size,total,(total+size-1)/size);
+    }
+
+    Page<ManagedBooking> management(int page, int size, String search) {
+        String matches = FROM + """
+             JOIN dbo.Users u ON u.UserId=b.CustomerId
+             WHERE (?='' OR CHARINDEX(?,u.Username)>0 OR CHARINDEX(?,u.FullName)>0
+                    OR CHARINDEX(?,m.Title)>0 OR CONVERT(varchar(12),b.BookingId)=?)
+            """;
+        long total = jdbc.queryForObject("SELECT COUNT_BIG(*)"+matches,Long.class,search,search,search,search,search);
+        var items = jdbc.query(HEADER+",u.Username,u.FullName,b.StaffId"+matches+
+                " ORDER BY b.BookedUtc DESC,b.BookingId DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
+                (r,n) -> new ManagedBooking(summary(r),new Customer(r.getInt("CustomerId"),r.getString("Username"),
+                        r.getString("FullName")),r.getObject("StaffId",Integer.class)),
+                search,search,search,search,search,(long)page*size,size);
+        return new Page<>(items,page,size,total,(total+size-1)/size);
+    }
     Owned header(int id) {
         return jdbc.query(HEADER+FROM+" WHERE b.BookingId=?",r -> {
             if (!r.next()) throw new BookingErrors.Failure(404,"BOOKING_NOT_FOUND");

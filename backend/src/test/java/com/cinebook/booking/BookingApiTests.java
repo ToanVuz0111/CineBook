@@ -44,6 +44,29 @@ class BookingApiTests {
         mvc.perform(get("/api/showtimes/42/seats")).andExpect(status().isOk())
             .andExpect(jsonPath("$.seats[0].available").value(true));
     }
+    @ParameterizedTest @EnumSource(Role.class)
+    void dayFourEndpointsRequireTheContractRole(Role role) throws Exception {
+        var auth=user(actor(role));
+        mvc.perform(get("/api/staff/customers").with(auth))
+            .andExpect(status().is(role==Role.STAFF ? 200 : 403));
+        mvc.perform(get("/api/admin/bookings").with(auth))
+            .andExpect(status().is(role==Role.CUSTOMER ? 403 : 200));
+        mvc.perform(post("/api/staff/bookings").with(auth).with(csrf()).contentType("application/json").content(SALE))
+            .andExpect(status().is(role==Role.STAFF ? 201 : 403));
+        mvc.perform(post("/api/bookings/42/cancel").with(auth).with(csrf()))
+            .andExpect(status().is(role==Role.CUSTOMER ? 200 : 403));
+    }
+    @Test void dayFourWritesRequireCsrfAndSession() throws Exception {
+        for (String path : List.of("/api/bookings/42/cancel","/api/staff/bookings")) {
+            var auth=user(actor(path.contains("/staff/") ? Role.STAFF : Role.CUSTOMER));
+            mvc.perform(post(path).with(auth)).andExpect(status().isForbidden());
+            mvc.perform(post(path).with(auth).with(csrf().useInvalidToken())).andExpect(status().isForbidden());
+            mvc.perform(post(path).with(csrf())).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(get("/api/staff/customers")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/bookings")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(repo);
+    }
     @Test void successfulPurchaseUsesSessionIdentityAndPreservesTicketOrder() throws Exception {
         when(repo.create(CUSTOMER,42,"[7,8]","SUCCESS")).thenReturn(new Confirmation(9,42,"CONFIRMED",150000,
                 List.of(new Ticket(20,"A",60000),new Ticket(21,"B",90000))));

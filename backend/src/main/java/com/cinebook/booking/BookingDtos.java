@@ -8,6 +8,11 @@ public final class BookingDtos {
     private BookingDtos() {}
     // Keep the incoming JSON types until validation to prevent numeric/string coercion.
     public record Request(JsonNode showtimeId, JsonNode seatIds, String paymentOutcome) {}
+    public record CounterRequest(JsonNode customerId, JsonNode showtimeId, JsonNode seatIds, String paymentOutcome) {}
+    public record Refund(int bookingId, String status, long refundAmount) {}
+    public record Customer(int customerId, String username, String fullName) {}
+    public record ManagedBooking(Summary booking, Customer customer, Integer staffId) {}
+    public record Page<T>(List<T> items, int page, int size, long totalElements, long totalPages) {}
     public record Seat(int seatId, String seatCode, String seatType, long price, boolean available) {}
     public record Inventory(int showtimeId, List<Seat> seats) {}
     public record Ticket(int ticketId, String seatCode, long price) {}

@@ -4,10 +4,15 @@ const el = id => document.getElementById(id);
 const money = value => new Intl.NumberFormat("en", {style: "currency", currency: "VND"}).format(value);
 const time = value => new Date(value).toLocaleString();
 const selected = new Map();
+const customerArea = document.body.dataset.role === "CUSTOMER";
+const counterArea = document.body.dataset.role === "STAFF";
 let page = 0, historyVersion = 0, detailVersion = 0, selectionVersion = 0;
-function message(error) {
+export function message(error) {
     return ({
         PAYMENT_FAILED: "Simulated payment failed. No tickets were issued.",
+        CUSTOMER_NOT_FOUND: "Choose an active registered customer.",
+        CANCELLATION_DEADLINE_PASSED: "The cancellation deadline has passed.",
+        BOOKING_ALREADY_CANCELLED: "This booking has already been cancelled.",
         SEAT_UNAVAILABLE: "A selected seat is no longer available. Choose again.",
         SHOWTIME_STARTED: "This showtime has already started.",
         SHOWTIME_CANCELLED: "This showtime has been cancelled."
@@ -30,7 +35,7 @@ function estimate() {
     const codes = seats.map(seat => seat.seatCode).join(", ");
     el("estimate").textContent = selected.size + " selected" + (codes ? " (" + codes + ")" : "")
         + " · Estimated total " + money(total);
-    el("buy").disabled = selected.size === 0;
+    el("buy").disabled = selected.size === 0 || (counterArea && !el("buyer").value);
 }
 function clearSeats() {
     selected.clear();
@@ -41,11 +46,14 @@ async function loadSeats() {
     const version = ++selectionVersion;
     clearSeats();
     const show = el("show").value;
+    el("show-info").textContent = "";
     if (!show) return;
     el("purchase-status").textContent = "Loading seats…";
     try {
-        const {seats} = await api("/api/showtimes/" + encodeURIComponent(show) + "/seats");
+        const path = "/api/showtimes/" + encodeURIComponent(show);
+        const [screening, {seats}] = await Promise.all([api(path), api(path + "/seats")]);
         if (version !== selectionVersion) return;
+        el("show-info").textContent = "Room #" + screening.roomId + " · " + time(screening.startTime);
         for (const seat of seats) {
             const label = document.createElement("label");
             label.className = "border rounded p-2";
@@ -69,9 +77,13 @@ async function loadShows() {
     clearSeats();
     el("show").replaceChildren(new Option("Choose a showtime",""));
     const movie = el("movie").value;
+    el("movie-info").textContent = el("show-info").textContent = "";
     el("purchase-status").textContent = movie ? "Loading showtimes…" : "";
     if (!movie) return;
     try {
+        const film = await api("/api/movies/" + encodeURIComponent(movie));
+        if (version !== selectionVersion) return;
+        el("movie-info").textContent = film.title + " · " + film.durationMinutes + " min";
         const data = await api("/api/showtimes?movieId=" + encodeURIComponent(movie));
         if (version !== selectionVersion) return;
         const shows = (data.items ?? data).filter(s => s.status === "SCHEDULED" && Date.parse(s.startTime) > Date.now());
@@ -95,7 +107,7 @@ async function loadMovies() {
 function tickets(parent, rows) {
     for (const t of rows) line(parent,"Ticket #" + t.ticketId + " · " + t.seatCode + " · " + money(t.price));
 }
-async function detail(id) {
+export async function detail(id) {
     const version = ++detailVersion;
     const panel = el("detail");
     panel.textContent = "Loading detail…";
@@ -108,6 +120,31 @@ async function detail(id) {
         line(panel,"Booking #" + id + " · " + b.status + " · " + money(b.totalAmount));
         tickets(panel,data.tickets);
         for (const p of data.payments) line(panel,p.paymentType + " · " + p.paymentStatus + " · " + money(p.amount) + " · " + time(p.transactionUtc));
+        if (customerArea && b.status === "CONFIRMED" && Date.parse(b.startTime) >= Date.now() + 30 * 60000) {
+            const cancel = document.createElement("button");
+            cancel.className = "btn btn-outline-danger";
+            cancel.textContent = "Cancel entire booking";
+            panel.append(cancel);
+            cancel.onclick = async () => {
+                const prompt = "Cancel all " + data.tickets.length + " tickets in booking #" + id + "?\n"
+                    + b.movieTitle + " · Showtime #" + b.showtimeId + " · " + time(b.startTime)
+                    + "\nExpected full refund: " + money(b.totalAmount);
+                if (cancel.disabled || !window.confirm(prompt)) return;
+                cancel.disabled = true;
+                try {
+                    const refund = await api("/api/bookings/" + id + "/cancel",{method:"POST"});
+                    await history(page);
+                    if (el("show").value === String(b.showtimeId)) await loadSeats();
+                    if (version !== detailVersion) return;
+                    await detail(id);
+                    if (detailVersion === version + 1) line(panel,"Refund confirmed: " + money(refund.refundAmount));
+                } catch (error) {
+                    if (version !== detailVersion) return;
+                    await detail(id);
+                    if (detailVersion === version + 1) line(panel,message(error));
+                }
+            };
+        }
     } catch (error) { if (version === detailVersion) panel.textContent = message(error); }
 }
 async function history(target) {
@@ -131,13 +168,14 @@ async function history(target) {
         el("next").disabled = page + 1 >= data.totalPages;
     } catch (error) { if (version === historyVersion) panel.textContent = message(error); }
 }
-el("buy").onclick = async () => {
+async function buy() {
     const panel = el("purchase-status");
     if (!selected.size || el("purchase").disabled) return;
     el("purchase").disabled = true;
     panel.textContent = "Submitting booking…";
     try {
-        const booking = await api("/api/bookings",{method:"POST",body:{
+        const booking = await api(counterArea ? "/api/staff/bookings" : "/api/bookings",{method:"POST",body:{
+            ...(counterArea ? {customerId:Number(el("buyer").value)} : {}),
             showtimeId:Number(el("show").value), seatIds:[...selected.keys()], paymentOutcome:el("outcome").value
         }});
         await loadSeats();
@@ -151,17 +189,24 @@ el("buy").onclick = async () => {
             el("detail").scrollIntoView();
         };
         panel.append(view);
-        await history(0);
+        if (customerArea) await history(0);
+        else document.dispatchEvent(new Event("booking-created"));
     } catch (error) {
         await loadSeats();
         line(panel,message(error));
         if (!error.status || error.status >= 500) line(panel,"Check your booking history before submitting again.");
     } finally { el("purchase").disabled = false; }
-};
-el("movie").onchange = loadShows;
-el("show").onchange = loadSeats;
-el("reload").onclick = () => history(0);
-el("prev").onclick = () => history(page-1);
-el("next").onclick = () => history(page+1);
-loadMovies();
-history(0);
+}
+if (el("purchase")) {
+    el("buy").onclick = buy;
+    el("movie").onchange = loadShows;
+    el("show").onchange = loadSeats;
+    if (counterArea) el("buyer").onchange = estimate;
+    loadMovies();
+}
+if (customerArea) {
+    el("reload").onclick = () => history(0);
+    el("prev").onclick = () => history(page-1);
+    el("next").onclick = () => history(page+1);
+    history(0);
+}

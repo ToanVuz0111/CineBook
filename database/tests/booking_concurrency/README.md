@@ -29,6 +29,8 @@ B takes an exclusive lock on Tickets inside the fixture transaction and signals 
 | B18-update | Change the price | Buy a seat | Both commands succeed. The ticket and PAYMENT are each 99000. |
 | B19-sale | Buy a seat | Cancel the showtime | The showtime remains SCHEDULED. B receives 51006. |
 | B19-cancel | Cancel the showtime | Buy a seat | The showtime is CANCELLED with zero bookings. B receives 51010. |
+| online-counter | Buy online | Sell the same seat at the counter | One online ticket and charge. B receives 51012. |
+| counter-counter | Sell at the counter | Sell the same seat at the counter | One ticket and charge attributed to the staff seller. B receives 51012. |
 
 For a manual check after both sessions finish, copy the ShowtimeId from A’s PASS output. Query tickets and ledger entries separately so a multi-seat PAYMENT appears only once.
 

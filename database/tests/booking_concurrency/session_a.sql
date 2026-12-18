@@ -12,9 +12,10 @@ CREATE TABLE ##CineBookTV3Race (
 );
 DECLARE @cases TABLE (Step int PRIMARY KEY, Scenario varchar(20));
 INSERT @cases VALUES (1,'B03'),(2,'B16'),(3,'B18-sale'),(4,'B18-update'),(5,'B19-sale'),(6,'B19-cancel');
+INSERT @cases VALUES (7,'online-counter'),(8,'counter-counter');
 DECLARE @step int=1,@case varchar(20),@show int,@seat int,@vip int,@booking int,@gate nvarchar(255),
         @limit datetime2,@one int=(SELECT UserId FROM dbo.Users WHERE Username=N'customer01');
-WHILE @step<=6
+WHILE @step<=8
 BEGIN
     SELECT @case=Scenario FROM @cases WHERE Step=@step;
     EXEC #NewBookingFixture 4320,@show OUTPUT,@seat OUTPUT,@vip OUTPUT;
@@ -49,7 +50,9 @@ BEGIN
         Status=CASE WHEN @case='B19-cancel' THEN 'CANCELLED' ELSE 'SCHEDULED' END)
         OR (SELECT COUNT(*) FROM dbo.Bookings WHERE ShowtimeId=@show)<>@sales
         OR EXISTS (SELECT 1 FROM dbo.Bookings WHERE ShowtimeId=@show AND
-            (CustomerId<>@one OR StaffId IS NOT NULL OR Status<>@status))
+            (CustomerId<>@one OR Status<>@status OR
+             ISNULL(StaffId,-1)<>CASE WHEN @case='counter-counter' THEN
+                (SELECT UserId FROM dbo.Users WHERE Username=N'staff01') ELSE -1 END))
         OR (SELECT COUNT(*) FROM dbo.Tickets WHERE ShowtimeId=@show)<>@sales
         OR EXISTS (SELECT 1 FROM dbo.Tickets WHERE ShowtimeId=@show AND
             (SeatId<>@seat OR Price<>@price OR Status<>@status))
