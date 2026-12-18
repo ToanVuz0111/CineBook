@@ -429,6 +429,8 @@ Owner means the authenticated customer who owns the booking. The P0 booking deta
 
 ### 8.1. Available Seats
 
+A scheduled screening that has already started returns its inventory with every seat marked `available: false`. The booking procedure checks the start time again when processing a sale.
+
 GET /showtimes/{id}/seats
 
 Success: HTTP 200.
@@ -538,6 +540,24 @@ Success: HTTP 200.
 Only the owner can cancel the entire confirmed booking. The server allows cancellation when at least 30 minutes remain, including exactly 30 minutes. Refund 100% of the successful payment.
 
 Cancellation, seat release, and refund recording must be atomic. A repeat request returns 409 without issuing a second refund.
+
+#### Customer lookup and booking management responses
+
+Both lists accept `page`, `size` and optional `search`. A search with no matches returns an empty `items` array.
+
+`GET /api/staff/customers?search=customer01` (STAFF), HTTP 200:
+
+```json
+{"items":[{"customerId":3,"username":"customer01","fullName":"Nguyen Van A"}],"page":0,"size":20,"totalElements":1,"totalPages":1}
+```
+
+`GET /api/admin/bookings?search=41` (ADMIN or STAFF), HTTP 200:
+
+```json
+{"items":[{"booking":{"bookingId":41,"showtimeId":7,"movieTitle":"Interstellar","startTime":"2026-12-20T02:00:00Z","bookedUtc":"2026-12-18T04:15:00Z","status":"CONFIRMED","totalAmount":75000},"customer":{"customerId":3,"username":"customer01","fullName":"Nguyen Van A"},"staffId":null}],"page":0,"size":20,"totalElements":1,"totalPages":1}
+```
+
+`staffId` is null for online sales and contains the staff user ID for counter sales.
 
 ### 8.5. Booking Error Codes
 

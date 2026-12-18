@@ -41,7 +41,7 @@ class BookingSqlServerTests {
             SELECT TOP(1) sh.ShowtimeId,sh.VipPrice,sh.StandardPrice FROM dbo.Showtimes sh
             JOIN dbo.ShowtimeSeats ss ON ss.ShowtimeId=sh.ShowtimeId
             JOIN dbo.Seats s ON s.SeatId=ss.SeatId
-            WHERE sh.Status='SCHEDULED' AND s.IsActive=1 AND NOT EXISTS
+            WHERE sh.Status='SCHEDULED' AND sh.StartUtc>SYSUTCDATETIME() AND s.IsActive=1 AND NOT EXISTS
                 (SELECT 1 FROM dbo.Tickets t WHERE t.ShowtimeId=sh.ShowtimeId)
             GROUP BY sh.ShowtimeId,sh.VipPrice,sh.StandardPrice
             HAVING COUNT(DISTINCT s.SeatTypeId)=2 ORDER BY sh.ShowtimeId
