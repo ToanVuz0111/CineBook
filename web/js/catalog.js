@@ -10,7 +10,7 @@ const pagerInfo = document.querySelector("#catalog-page-info");
 const prevBtn = document.querySelector("#catalog-prev");
 const nextBtn = document.querySelector("#catalog-next");
 
-const state = {page: 0, size: 9, search: "", totalPages: 0};
+const state = {page: 0, size: 9, search: "", totalPages: 0, detailSeq: 0, showtimeSeq: 0};
 
 function cinemaErrorMessage(error) {
     const map = {
@@ -18,6 +18,53 @@ function cinemaErrorMessage(error) {
         VALIDATION_ERROR: "Tham số tìm kiếm không hợp lệ."
     };
     return map[error.code] || error.message || "Không thể tải danh sách phim.";
+}
+
+function formatShowtimeSlot(startIso, endIso) {
+    const s = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(startIso || "");
+    const e = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(endIso || "");
+    if (!s) return startIso || "";
+    return `${s[1]} · ${s[2]}${e ? `–${e[2]}` : ""}`;
+}
+
+function formatVnd(amount) {
+    return `${Number(amount).toLocaleString("vi-VN")} ₫`;
+}
+
+async function loadMovieShowtimes(movieId, dateValue, listEl, statusEl) {
+    const seq = ++state.showtimeSeq;
+    statusEl.textContent = "Đang tải lịch chiếu...";
+    statusEl.hidden = false;
+    listEl.replaceChildren();
+    const qs = new URLSearchParams({movieId: String(movieId)});
+    if (dateValue) qs.set("date", dateValue);
+    try {
+        const items = await api(`/api/showtimes?${qs.toString()}`);
+        if (seq !== state.showtimeSeq) return;
+        if (!items.length) {
+            statusEl.textContent = dateValue
+                ? `Chưa có suất chiếu vào ngày ${dateValue}.`
+                : "Hiện chưa có suất chiếu nào cho phim này.";
+            statusEl.hidden = false;
+            return;
+        }
+        statusEl.hidden = true;
+        for (const st of items) {
+            const slot = document.createElement("div");
+            slot.className = "showtime-pill";
+            const time = document.createElement("strong");
+            time.textContent = formatShowtimeSlot(st.startTime, st.endTime);
+            const meta = document.createElement("span");
+            meta.className = "form-hint";
+            meta.textContent = `Phòng #${st.roomId} · STD ${formatVnd(st.standardPrice)} · VIP ${formatVnd(st.vipPrice)}`;
+            slot.append(time, meta);
+            listEl.append(slot);
+        }
+    } catch (error) {
+        if (seq !== state.showtimeSeq) return;
+        statusEl.textContent = "Không thể tải lịch chiếu.";
+        notice(cinemaErrorMessage(error));
+    }
 }
 
 function renderDetail(movie) {
@@ -51,21 +98,48 @@ function renderDetail(movie) {
         chips.append(chip);
     }
 
-    const hint = document.createElement("p");
-    hint.className = "form-hint";
-    hint.textContent = "Lịch chiếu và đặt vé cho phim sẽ được nối ở bước tiếp theo (Day 4).";
+    const schedHead = document.createElement("div");
+    schedHead.className = "detail-schedule-head";
+    const schedTitle = document.createElement("h4");
+    schedTitle.textContent = "Lịch chiếu (giờ Việt Nam +07:00)";
+    const dateForm = document.createElement("form");
+    dateForm.className = "search-bar";
+    const dateInput = document.createElement("input");
+    dateInput.type = "date";
+    dateInput.className = "form-control";
+    dateInput.setAttribute("aria-label", "Lọc lịch chiếu theo ngày");
+    const filterBtn = document.createElement("button");
+    filterBtn.type = "submit";
+    filterBtn.className = "btn btn-outline-light btn-sm-cb";
+    filterBtn.textContent = "Lọc ngày";
+    dateForm.append(dateInput, filterBtn);
+    schedHead.append(schedTitle, dateForm);
 
-    detailBox.append(head, chips, hint);
+    const stStatus = document.createElement("p");
+    stStatus.className = "empty-note";
+    const stList = document.createElement("div");
+    stList.className = "showtime-list";
+
+    dateForm.addEventListener("submit", event => {
+        event.preventDefault();
+        loadMovieShowtimes(movie.movieId, dateInput.value, stList, stStatus);
+    });
+
+    detailBox.append(head, chips, schedHead, stStatus, stList);
     detailBox.hidden = false;
     detailBox.scrollIntoView({behavior: "smooth", block: "nearest"});
+    loadMovieShowtimes(movie.movieId, "", stList, stStatus);
 }
 
 async function openDetail(movieId) {
+    const seq = ++state.detailSeq;
     notice("");
     try {
         const movie = await api(`/api/movies/${movieId}`);
+        if (seq !== state.detailSeq) return;
         renderDetail(movie);
     } catch (error) {
+        if (seq !== state.detailSeq) return;
         notice(cinemaErrorMessage(error));
     }
 }
