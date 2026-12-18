@@ -32,7 +32,7 @@ Set-Location backend
 .\mvnw.cmd spring-boot:run
 ```
 
-4. Open `http://localhost:8080/api/health` for application status and `http://localhost:8080/api/health/database` for connectivity. Check that the latter returns `connected: true` and database `CineBook`. Stop the server with Ctrl+C. On macOS/Linux, export the same environment variables and run `sh ./mvnw` from `backend/` with the same arguments.
+4. Open `http://localhost:8080/api/health` for application status and `http://localhost:8080/api/health/database` for connectivity in the default local `dev` profile. An explicit profile such as `prod` disables access to the database probe. Check that the latter returns `connected: true` and database `CineBook`. Stop the server with Ctrl+C. On macOS/Linux, export the same environment variables and run `sh ./mvnw` from `backend/` with the same arguments.
 
 ### Frontend handoff
 

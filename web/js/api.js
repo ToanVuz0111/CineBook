@@ -42,7 +42,8 @@ export async function api(path, {method = "GET", body} = {}) {
     method = method.toUpperCase();
     const headers = new Headers({Accept: "application/json"});
     if (body !== undefined) headers.set("Content-Type", "application/json");
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+    const changesData = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
+    if (changesData) {
         const {headerName, token} = await csrfToken();
         headers.set(headerName, token);
     }
@@ -57,6 +58,10 @@ export async function api(path, {method = "GET", body} = {}) {
     const data = await response.json().catch(() => null);
     if (!response.ok) {
         if (response.status === 401 || response.status === 403) clearCsrf();
+        // CSRF validation can reject a stale token before Spring checks the session.
+        if (response.status === 403 && changesData && document.body.dataset.role) {
+            await api("/api/auth/me");
+        }
         if (response.status === 401 && url.pathname !== "/api/auth/login") {
             window.dispatchEvent(new Event("cinebook:unauthenticated"));
         }
