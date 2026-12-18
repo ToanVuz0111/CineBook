@@ -16,13 +16,14 @@
 </div></header>
 <main class="frame main-frame"><div id="notice" class="alert" role="status" aria-live="polite" hidden></div>
     <section class="hero area"><div class="hero-copy"><h1>Quản trị rạp<span class="dot">.</span></h1>
-    <p>Quản lý danh mục phim, phòng chiếu và sơ đồ ghế (P0 · TV2). Khu vực lịch chiếu và báo cáo doanh thu sẽ được nối thêm trong Day 4.</p>
+    <p>Quản lý danh mục phim, phòng chiếu, sơ đồ ghế và lịch chiếu (P0 · TV2). Khu vực báo cáo doanh thu sẽ được nối thêm bởi TV4.</p>
     <a class="btn btn-outline-light" href="/">Về trang chủ</a></div></section>
 
     <section id="cinema-admin-workspace" class="cinema-section" aria-label="Quản lý rạp chiếu">
         <div class="admin-tabs" role="tablist">
             <button class="btn btn-outline-light" type="button" role="tab" data-admin-tab="movies" aria-selected="true">Quản lý phim</button>
             <button class="btn btn-outline-light" type="button" role="tab" data-admin-tab="rooms" aria-selected="false">Phòng chiếu &amp; Ghế</button>
+            <button class="btn btn-outline-light" type="button" role="tab" data-admin-tab="showtimes" aria-selected="false">Lịch chiếu</button>
         </div>
 
         <div id="panel-movies" class="admin-grid">
@@ -125,6 +126,67 @@
                         <button class="btn btn-primary" type="submit">Thêm ghế</button>
                     </form>
                 </div>
+            </div>
+        </div>
+
+        <div id="panel-showtimes" class="admin-grid" hidden>
+            <div class="cinema-card">
+                <div class="section-head">
+                    <h2>Danh sách suất chiếu</h2>
+                    <form data-st-filter class="search-bar">
+                        <select data-st-filter-movie class="form-select" aria-label="Lọc theo phim"></select>
+                        <select data-st-filter-room class="form-select" aria-label="Lọc theo phòng"></select>
+                        <input data-st-filter-date class="form-control" type="date" aria-label="Lọc theo ngày">
+                        <select data-st-filter-status class="form-select" aria-label="Lọc theo trạng thái">
+                            <option value="SCHEDULED">SCHEDULED</option>
+                            <option value="ALL">Tất cả trạng thái</option>
+                            <option value="CANCELLED">CANCELLED</option>
+                        </select>
+                        <button class="btn btn-primary" type="submit">Lọc</button>
+                    </form>
+                </div>
+                <p data-st-empty class="empty-note">Đang tải lịch chiếu...</p>
+                <div class="table-wrap">
+                    <table class="cinema-table">
+                        <thead><tr><th>Phim &amp; Phòng</th><th>Thời gian (VN +07:00)</th><th>Giá vé</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                        <tbody data-st-rows></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="cinema-card">
+                <h2 data-st-form-title>Tạo suất chiếu mới</h2>
+                <form data-st-form>
+                    <div class="field">
+                        <label class="form-label" for="admin-st-movie">Phim</label>
+                        <select id="admin-st-movie" name="movieId" class="form-select form-control" required></select>
+                    </div>
+                    <div class="field">
+                        <label class="form-label" for="admin-st-room">Phòng chiếu</label>
+                        <select id="admin-st-room" name="roomId" class="form-select form-control" required></select>
+                    </div>
+                    <div class="field">
+                        <label class="form-label" for="admin-st-date">Ngày chiếu (giờ Việt Nam)</label>
+                        <input id="admin-st-date" name="startDate" class="form-control" type="date" required>
+                    </div>
+                    <div class="field">
+                        <label class="form-label" for="admin-st-time">Giờ bắt đầu</label>
+                        <input id="admin-st-time" name="startClock" class="form-control" type="time" required>
+                        <p class="form-hint">Giờ kết thúc tính theo thời lượng phim; cách suất kế tiếp tối thiểu 15 phút.</p>
+                    </div>
+                    <div class="field">
+                        <label class="form-label" for="admin-st-std">Giá ghế STANDARD (VND)</label>
+                        <input id="admin-st-std" name="standardPrice" class="form-control" type="number" min="1" step="1" value="75000" required>
+                    </div>
+                    <div class="field">
+                        <label class="form-label" for="admin-st-vip">Giá ghế VIP (VND)</label>
+                        <input id="admin-st-vip" name="vipPrice" class="form-control" type="number" min="1" step="1" value="110000" required>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-primary" type="submit">Lưu suất chiếu</button>
+                        <button data-st-cancel-edit class="btn btn-outline-light" type="button" hidden>Hủy sửa</button>
+                    </div>
+                </form>
             </div>
         </div>
     </section>

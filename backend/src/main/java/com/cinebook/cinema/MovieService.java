@@ -62,6 +62,7 @@ public class MovieService {
 
     @Transactional
     public CinemaDtos.MovieResponse createMovie(CinemaDtos.MovieWriteRequest input) {
+        validateReleaseDate(input.releaseDate());
         List<Integer> distinctGenreIds = validateGenreIds(input.genreIds());
         int movieId = movies.insertMovie(input.title(), input.durationMinutes(), input.releaseDate());
         movies.insertMovieGenres(movieId, distinctGenreIds);
@@ -71,6 +72,7 @@ public class MovieService {
     @Transactional
     public CinemaDtos.MovieResponse updateMovie(int movieId, CinemaDtos.MovieWriteRequest input) {
         requirePositiveId(movieId, "movieId");
+        validateReleaseDate(input.releaseDate());
         List<Integer> distinctGenreIds = validateGenreIds(input.genreIds());
         int updated = movies.updateMovie(movieId, input.title(), input.durationMinutes(), input.releaseDate());
         if (updated == 0) {
@@ -146,6 +148,12 @@ public class MovieService {
             case "INACTIVE" -> false;
             default -> throw CinemaErrors.validation("Status must be ACTIVE or INACTIVE.");
         };
+    }
+
+    private static void validateReleaseDate(java.time.LocalDate releaseDate) {
+        if (releaseDate != null && (releaseDate.getYear() < 1 || releaseDate.getYear() > 9999)) {
+            throw CinemaErrors.validation("Release date is outside the supported SQL Server range.");
+        }
     }
 
     private static void requirePositiveId(int id, String name) {

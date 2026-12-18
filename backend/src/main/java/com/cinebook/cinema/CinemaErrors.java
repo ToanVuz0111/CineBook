@@ -13,7 +13,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-@RestControllerAdvice(basePackageClasses = {MovieController.class, RoomController.class})
+@RestControllerAdvice(basePackageClasses = {MovieController.class, RoomController.class, ShowtimeController.class})
 public class CinemaErrors {
     public record ErrorBody(String code, String message, Map<String, String> fieldErrors) {
         public ErrorBody(String code, String message) {
@@ -46,6 +46,14 @@ public class CinemaErrors {
 
     public static CinemaException invalidGenre(String message) {
         return new CinemaException(HttpStatus.BAD_REQUEST, "INVALID_GENRE", message);
+    }
+
+    public static CinemaException badRequest(String code, String message) {
+        return new CinemaException(HttpStatus.BAD_REQUEST, code, message);
+    }
+
+    public static CinemaException forbidden(String message) {
+        return new CinemaException(HttpStatus.FORBIDDEN, "ACCESS_DENIED", message);
     }
 
     public static CinemaException notFound(String code, String message) {
