@@ -31,6 +31,7 @@ B takes an exclusive lock on Tickets inside the fixture transaction and signals 
 | B19-cancel | Cancel the showtime | Buy a seat | The showtime is CANCELLED with zero bookings. B receives 51010. |
 | online-counter | Buy online | Sell the same seat at the counter | One online ticket and charge. B receives 51012. |
 | counter-counter | Sell at the counter | Sell the same seat at the counter | One ticket and charge attributed to the staff seller. B receives 51012. |
+| overlap | Customer 1 buys STANDARD and VIP | Customer 2 buys EXTRA and STANDARD | A commits both tickets and one charge. B receives 51012 and EXTRA remains unsold. |
 
 For a manual check after both sessions finish, copy the ShowtimeId from A’s PASS output. Query tickets and ledger entries separately so a multi-seat PAYMENT appears only once.
 

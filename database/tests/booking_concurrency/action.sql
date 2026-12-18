@@ -11,14 +11,22 @@ BEGIN
         SET @action='update';
     IF (@scenario='B19-cancel' AND @first=1) OR (@scenario='B19-sale' AND @first=0)
         SET @action='cancel';
-    IF @first=0 SET @expected=CASE @scenario WHEN 'B03' THEN 51012 WHEN 'B16' THEN 51015
+    IF @first=0 SET @expected=CASE @scenario WHEN 'overlap' THEN 51012 WHEN 'B03' THEN 51012 WHEN 'B16' THEN 51015
         WHEN 'counter-counter' THEN 51012 WHEN 'online-counter' THEN 51012
         WHEN 'B18-sale' THEN 51006 WHEN 'B19-sale' THEN 51006 WHEN 'B19-cancel' THEN 51010 ELSE 0 END;
 
     DECLARE @customer int=(SELECT UserId FROM dbo.Users WHERE Username=
-        CASE WHEN @scenario='B03' AND @first=0 THEN N'customer02' ELSE N'customer01' END),
+        CASE WHEN @scenario IN ('B03','overlap') AND @first=0 THEN N'customer02' ELSE N'customer01' END),
         @staff int=(SELECT UserId FROM dbo.Users WHERE Username=N'staff01'),
         @json nvarchar(32)=CONCAT('[',@seat,']');
+    IF @scenario='overlap'
+    BEGIN
+        DECLARE @second int=(SELECT s.SeatId FROM dbo.ShowtimeSeats ss JOIN dbo.Seats s ON s.SeatId=ss.SeatId
+            WHERE ss.ShowtimeId=@show AND s.SeatCode=CASE WHEN @first=1 THEN 'VIP' ELSE 'EXTRA' END);
+        SET @json=CASE WHEN @first=1 THEN CONCAT('[',@seat,',',@second,']')
+                       ELSE CONCAT('[',@second,',',@seat,']') END;
+    END;
+    DECLARE @started datetime2(3)=SYSUTCDATETIME();
     BEGIN TRY
         IF @action='sale' EXEC dbo.CreateBooking @customer,@customer,0,@show,@json,'SUCCESS';
         IF @action='counter' EXEC dbo.CreateBooking @staff,@customer,1,@show,@json,'SUCCESS';
@@ -36,6 +44,6 @@ BEGIN
         IF @actual<>@expected THROW;
     END CATCH;
     IF @actual<>@expected OR @@TRANCOUNT<>0 THROW 53102,'Unexpected race outcome or open transaction.',1;
-    PRINT CONCAT(@scenario,' first=',@first,' ',@action,' expected=',@expected,' actual=',@actual);
+    PRINT CONCAT(@scenario,' first=',@first,' ',@action,' expected=',@expected,' actual=',@actual,' spid=',@@SPID,' utc=',CONVERT(varchar(23),@started,126),' to ',CONVERT(varchar(23),SYSUTCDATETIME(),126));
 END;
 GO
