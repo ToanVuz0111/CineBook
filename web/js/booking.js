@@ -2,11 +2,15 @@ import {api} from "./api.js";
 
 const el = id => document.getElementById(id);
 const money = value => new Intl.NumberFormat("en", {style: "currency", currency: "VND"}).format(value);
-const time = value => new Date(value).toLocaleString();
+const vietnamTime = new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short"
+});
+export const time = value => vietnamTime.format(new Date(value));
 const selected = new Map();
 const customerArea = document.body.dataset.role === "CUSTOMER";
 const counterArea = document.body.dataset.role === "STAFF";
 let page = 0, historyVersion = 0, detailVersion = 0, selectionVersion = 0;
+let startTimer, startsAt;
 export function message(error) {
     return ({
         PAYMENT_FAILED: "Simulated payment failed. No tickets were issued.",
@@ -38,9 +42,21 @@ function estimate() {
     el("buy").disabled = selected.size === 0 || (counterArea && !el("buyer").value);
 }
 function clearSeats() {
+    clearTimeout(startTimer);
+    startsAt = null;
     selected.clear();
     el("seats").replaceChildren();
     estimate();
+}
+function closeStartedShow() {
+    if (startsAt === null) return;
+    const remaining = startsAt - Date.now();
+    if (remaining > 0) {
+        startTimer = setTimeout(closeStartedShow, Math.min(remaining, 2147483647));
+        return;
+    }
+    clearSeats();
+    el("purchase-status").textContent = message({code:"SHOWTIME_STARTED"});
 }
 async function loadSeats() {
     const version = ++selectionVersion;
@@ -70,6 +86,8 @@ async function loadSeats() {
             el("seats").append(label);
         }
         el("purchase-status").textContent = seats.length ? "" : "No seats for this showtime.";
+        startsAt = Date.parse(screening.startTime);
+        closeStartedShow();
     } catch (error) { if (version === selectionVersion) el("purchase-status").textContent = message(error); }
 }
 async function loadShows() {
@@ -170,6 +188,7 @@ async function history(target) {
 }
 async function buy() {
     const panel = el("purchase-status");
+    if (startsAt !== null && startsAt <= Date.now()) return closeStartedShow();
     if (!selected.size || el("purchase").disabled) return;
     el("purchase").disabled = true;
     panel.textContent = "Submitting booking…";

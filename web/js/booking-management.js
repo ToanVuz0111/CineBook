@@ -1,5 +1,5 @@
 import {api} from "./api.js";
-import {detail, message} from "./booking.js";
+import {detail, message, time} from "./booking.js";
 
 function searchable(id, endpoint, label, render, reset) {
     const section = document.getElementById(id);
@@ -57,10 +57,9 @@ const refresh = searchable("booking-list","/api/admin/bookings","Booking ID, cus
     for (const {booking:b,customer,staffId} of rows) {
         const button = document.createElement("button");
         button.className = "btn btn-outline-light d-block my-2 text-start";
-        const local = iso => new Date(iso).toLocaleString();
         button.textContent = "#" + b.bookingId + " · " + customer.fullName + " (" + customer.username + ") · "
-            + b.movieTitle + " · Showtime #" + b.showtimeId + " " + local(b.startTime)
-            + " · Purchased " + local(b.bookedUtc) + " · " + b.status + " · " + b.totalAmount.toLocaleString() + " VND · "
+            + b.movieTitle + " · Showtime #" + b.showtimeId + " " + time(b.startTime)
+            + " · Purchased " + time(b.bookedUtc) + " · " + b.status + " · " + b.totalAmount.toLocaleString() + " VND · "
             + (staffId == null ? "Online" : "Counter, staff #" + staffId);
         button.onclick = () => detail(b.bookingId);
         panel.append(button);

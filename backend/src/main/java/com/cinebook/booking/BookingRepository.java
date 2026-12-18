@@ -16,7 +16,7 @@ class BookingRepository {
         return jdbc.query("""
             SELECT sh.Status, ss.SeatId, s.SeatCode, st.TypeCode,
                    CASE st.TypeCode WHEN 'VIP' THEN sh.VipPrice ELSE sh.StandardPrice END Price,
-                   CASE WHEN s.IsActive=1 AND NOT EXISTS (
+                   CASE WHEN sh.StartUtc > SYSUTCDATETIME() AND s.IsActive=1 AND NOT EXISTS (
                        SELECT 1 FROM dbo.Tickets t WHERE t.ShowtimeId=sh.ShowtimeId
                        AND t.SeatId=s.SeatId AND t.Status='CONFIRMED') THEN 1 ELSE 0 END Available
             FROM dbo.Showtimes sh LEFT JOIN dbo.ShowtimeSeats ss ON ss.ShowtimeId=sh.ShowtimeId
