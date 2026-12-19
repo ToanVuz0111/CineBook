@@ -165,6 +165,87 @@ class ShowtimeSqlServerTests {
         }
     }
 
+    @Test
+    void concurrentOppositeRoomMovesAndUpdateVsCancelHaveZeroDeadlocks() throws Exception {
+        int adminId = jdbc.queryForObject("SELECT UserId FROM dbo.Users WHERE Username = N'admin'", Integer.class);
+        int staffId = jdbc.queryForObject("SELECT UserId FROM dbo.Users WHERE Username = N'staff01'", Integer.class);
+        int movieId = jdbc.queryForObject("SELECT MovieId FROM dbo.Movies WHERE Title = N'Inside Out 2'", Integer.class);
+        int room1Id = jdbc.queryForObject("SELECT RoomId FROM dbo.Rooms WHERE RoomCode = N'ROOM-01'", Integer.class);
+        int room2Id = jdbc.queryForObject("SELECT RoomId FROM dbo.Rooms WHERE RoomCode = N'ROOM-02'", Integer.class);
+        int room3Id = jdbc.queryForObject("SELECT RoomId FROM dbo.Rooms WHERE RoomCode = N'ROOM-03'", Integer.class);
+
+        LocalDate swapDay = LocalDate.now(ShowtimeService.CINEMA_ZONE).plusDays(62);
+        OffsetDateTime slotA = swapDay.atTime(10, 0).atOffset(ZoneOffset.ofHours(7));
+        OffsetDateTime slotB = swapDay.atTime(14, 0).atOffset(ZoneOffset.ofHours(7));
+        OffsetDateTime slotC = swapDay.atTime(18, 0).atOffset(ZoneOffset.ofHours(7));
+
+        List<Integer> cleanupIds = new ArrayList<>();
+        try {
+            var stA = showtimeService.createShowtime(
+                    adminId, new ShowtimeDtos.ShowtimeWriteRequest(movieId, room1Id, slotA, 70000L, 100000L));
+            cleanupIds.add(stA.showtimeId());
+            var stB = showtimeService.createShowtime(
+                    adminId, new ShowtimeDtos.ShowtimeWriteRequest(movieId, room2Id, slotB, 70000L, 100000L));
+            cleanupIds.add(stB.showtimeId());
+
+            /* 1. Opposite-direction room moves: ROOM-01 -> ROOM-02 vs ROOM-02 -> ROOM-01 */
+            var swapLatch = new CountDownLatch(1);
+            try (var pool = Executors.newFixedThreadPool(2)) {
+                var moveA = pool.submit(() -> {
+                    swapLatch.await();
+                    return showtimeService.updateShowtime(
+                            adminId, stA.showtimeId(),
+                            new ShowtimeDtos.ShowtimeWriteRequest(movieId, room2Id, slotA, 80000L, 115000L));
+                });
+                var moveB = pool.submit(() -> {
+                    swapLatch.await();
+                    return showtimeService.updateShowtime(
+                            staffId, stB.showtimeId(),
+                            new ShowtimeDtos.ShowtimeWriteRequest(movieId, room1Id, slotB, 82000L, 118000L));
+                });
+                swapLatch.countDown();
+                assertThat(moveA.get().roomId()).isEqualTo(room2Id);
+                assertThat(moveB.get().roomId()).isEqualTo(room1Id);
+            }
+
+            /* 2. Concurrent UpdateShowtime (moving ROOM-01 -> ROOM-03) vs CancelShowtime on same showtime */
+            var stC = showtimeService.createShowtime(
+                    adminId, new ShowtimeDtos.ShowtimeWriteRequest(movieId, room1Id, slotC, 70000L, 100000L));
+            cleanupIds.add(stC.showtimeId());
+
+            var raceLatch = new CountDownLatch(1);
+            try (var pool = Executors.newFixedThreadPool(2)) {
+                var upd = pool.submit(() -> {
+                    raceLatch.await();
+                    try {
+                        showtimeService.updateShowtime(
+                                adminId, stC.showtimeId(),
+                                new ShowtimeDtos.ShowtimeWriteRequest(movieId, room3Id, slotC, 90000L, 130000L));
+                        return "updated";
+                    } catch (CinemaErrors.CinemaException ex) {
+                        if ("SHOWTIME_CONFLICT".equals(ex.code())) {
+                            return "conflict";
+                        }
+                        throw ex;
+                    }
+                });
+                var cancel = pool.submit(() -> {
+                    raceLatch.await();
+                    return showtimeService.cancelShowtime(staffId, stC.showtimeId()).status();
+                });
+                raceLatch.countDown();
+                assertThat(cancel.get()).isEqualTo("CANCELLED");
+                assertThat(upd.get()).isIn("updated", "conflict");
+                assertThat(showtimeService.getShowtime(stC.showtimeId()).status()).isEqualTo("CANCELLED");
+            }
+        } finally {
+            for (Integer id : cleanupIds) {
+                jdbc.update("DELETE FROM dbo.ShowtimeSeats WHERE ShowtimeId = ?", id);
+                jdbc.update("DELETE FROM dbo.Showtimes WHERE ShowtimeId = ?", id);
+            }
+        }
+    }
+
     private String runRace(
             int actorId, int movieId, int roomId, OffsetDateTime startTime,
             long stdPrice, long vipPrice, CountDownLatch latch, List<Integer> winnerIds) throws Exception {
