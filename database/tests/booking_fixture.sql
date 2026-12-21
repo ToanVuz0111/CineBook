@@ -1,6 +1,6 @@
 -- Include from SQLCMD mode. Local temporary procedure lives only in this connection.
 CREATE PROCEDURE #NewBookingFixture
-    @minutes int, @show int OUTPUT, @standard int OUTPUT, @vip int OUTPUT
+    @minutes int, @show int OUTPUT, @standard int OUTPUT, @vip int OUTPUT, @extraSeat bit=0
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -11,6 +11,9 @@ BEGIN
     SET @room = SCOPE_IDENTITY();
     INSERT dbo.Seats (RoomId,SeatCode,SeatTypeId)
         SELECT @room, TypeCode, SeatTypeId FROM dbo.SeatTypes WHERE TypeCode IN ('STANDARD','VIP');
+    IF @extraSeat=1
+        INSERT dbo.Seats (RoomId,SeatCode,SeatTypeId)
+            SELECT @room,'EXTRA',SeatTypeId FROM dbo.SeatTypes WHERE TypeCode='STANDARD';
     SELECT @standard = SeatId FROM dbo.Seats WHERE RoomId = @room AND SeatCode = 'STANDARD';
     SELECT @vip = SeatId FROM dbo.Seats WHERE RoomId = @room AND SeatCode = 'VIP';
     DECLARE @movie int = (SELECT MIN(MovieId) FROM dbo.Movies WHERE IsActive = 1),
