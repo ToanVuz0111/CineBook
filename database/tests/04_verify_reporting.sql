@@ -1,7 +1,9 @@
 -- sqlcmd -b, from repository root. Temporary procedures execute the shipping queries.
 SET NOCOUNT ON;
+SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 IF DB_NAME() NOT IN (N'CineBook_Test', N'CineBook_Reporting_Test')
+   AND DB_NAME() NOT LIKE N'CineBook[_]Reporting[_]Test[_]%'
     THROW 52003, 'Verification requires a reporting test database.', 1;
 GO
 CREATE PROCEDURE #Daily @FromUtc datetime2(3), @ToUtcExclusive datetime2(3) AS
