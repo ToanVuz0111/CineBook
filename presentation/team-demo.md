@@ -1,6 +1,6 @@
 # CineBook — Kịch bản demo chung
 
-TV1 chuẩn bị một database mới có tên `CineBook_Test_TV1_<suffix>`, chạy 14 bước trong [hướng dẫn database](../database/README.md), map login riêng vào cinebook_app_role rồi [build và chạy JAR](../README.md#local-setup). Dùng cửa sổ với **profile trình duyệt riêng** cho mỗi role. Mật khẩu seed demo nằm trong hướng dẫn database. Chọn khoảng báo cáo bao gồm ngày giao dịch theo giờ Việt Nam.
+TV1 chuẩn bị một database mới có tên `CineBook_Test_TV1_<suffix>`, chạy đủ các bước trong [hướng dẫn database](../database/README.md), map login riêng vào cinebook_app_role rồi [build và chạy JAR](../README.md#local-setup). Dùng cửa sổ với **profile trình duyệt riêng** cho mỗi role. Mật khẩu seed demo nằm trong hướng dẫn database. Chọn khoảng báo cáo bao gồm ngày giao dịch theo giờ Việt Nam.
 
 | Thứ tự | Người trình bày và tài khoản | Thao tác | Kết quả cần chỉ ra |
 |---|---|---|---|
@@ -12,3 +12,5 @@ TV1 chuẩn bị một database mới có tên `CineBook_Test_TV1_<suffix>`, ch�
 | 6 | TV4 rồi TV1 | Tải lại báo cáo, đối chiếu hai BookingId, cùng ShowtimeId và SeatId. Đăng xuất. | Chênh lệch tổng thu +150.000, hoàn +75.000, thuần +75.000 ₫. Một vé có hiệu lực cho ghế này. |
 
 Nếu mất kết nối sau khi gửi yêu cầu mua, mở lịch sử trước khi thử lại để tránh bán thêm vé. Nếu hạ tầng chưa phục hồi, dùng bằng chứng đã ghi và nói rõ đó là lần chạy trước. [TV2 — lịch chiếu và ràng buộc](tv2-cinema-management-demo.md) · [TV3 — luồng vé và ảnh hoàn tiền](../docs/evidence/tv3-day7-demo-and-defense.md) · [TV4 — dòng tiền và ảnh báo cáo](../docs/evidence/tv4-day4-reporting-ui.md).
+
+TV4 trình bày phần đo truy vấn và khôi phục trong 4 phút. TV1 có thể dùng trực tiếp [bảng logical reads trước/sau](../docs/performance-report.md) và [số liệu đối soát sau restore](../docs/evidence/tv4-final-verification.md) cho slide chung.

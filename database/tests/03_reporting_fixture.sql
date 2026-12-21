@@ -3,6 +3,7 @@ SET NOCOUNT ON;
 SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 IF DB_NAME() NOT IN (N'CineBook_Test', N'CineBook_Reporting_Test')
+   AND DB_NAME() NOT LIKE N'CineBook[_]Reporting[_]Test[_]%'
     THROW 52000, 'Reporting fixture requires a designated test database.', 1;
 
 BEGIN TRANSACTION;

@@ -22,6 +22,7 @@ For the demo, run `database/schema/00_create_database.sql` against `master` to c
 | 12 | `security/01_tv2_app_role_grants_template.sql` | Creates the runtime role and grants TV1/TV2 object permissions |
 | 13 | `security/02_tv4_reporting_grant.sql` | Grants SELECT on RevenueLedger to the existing role |
 | 14 | `security/03_tv3_booking_grants.sql` | Grants EXECUTE on both booking procedures to the existing role |
+| 15 | `indexes/02_payment_reporting.sql` | Measured covering index for the two revenue queries |
 
 ### Initialize CineBook_Test from PowerShell
 
@@ -31,7 +32,7 @@ The command creates the database if it is missing and preserves an existing data
 $server = 'localhost'
 $testDb = 'CineBook_Test'
 if ($testDb -notin @('CineBook_Test','CineBook_Test_TV3_local','CineBook_Reporting_Test') -and
-    $testDb -cnotmatch '^(CineBook_Test_TV1_|CineBook_TV4_Recon_)[A-Za-z0-9_]+$') {
+    $testDb -cnotmatch '^(CineBook_Test_TV1_|CineBook_TV4_Recon_|CineBook_TV4_Bench_|CineBook_Reporting_Test_)[A-Za-z0-9_]+$') {
     throw "Select a test database."
 }
 sqlcmd -S $server -E -C -b -d master -Q "IF DB_ID(N'$testDb') IS NULL EXEC(N'CREATE DATABASE [$testDb]')"
@@ -51,7 +52,8 @@ $scripts = @(
     'database/views/01_revenue_ledger.sql',
     'database/security/01_tv2_app_role_grants_template.sql',
     'database/security/02_tv4_reporting_grant.sql',
-    'database/security/03_tv3_booking_grants.sql'
+    'database/security/03_tv3_booking_grants.sql',
+    'database/indexes/02_payment_reporting.sql'
 )
 foreach ($script in $scripts) {
     sqlcmd -S $server -E -C -b -d $testDb -i $script
@@ -117,7 +119,7 @@ Use Java 25 and the Maven Wrapper in `backend/`. Run each row separately with th
 | TV1 SqlServerRegistrationTests + TV2 CinemaSqlServerTests & ShowtimeSqlServerTests | CineBook_Test | CINEBOOK_SQL_TESTS | Use the initialized catalog, auth seed and showtime procedures. Grant the separate test database user DELETE on UserRoles, Users, Movies, Seats, Rooms, ShowtimeSeats and Showtimes only in CineBook_Test for synthetic row cleanup (never on the runtime account or demo CineBook database). MovieGenres DELETE is already in the application role. |
 | TV3 BookingSqlServerTests | CineBook_Test_TV3_local | CINEBOOK_BOOKING_SQL_TESTS | Run without concurrent writers. Provide an unsold scheduled screening and a screening more than one hour ahead with STANDARD and VIP seats free. The test user needs fixture UPDATE on Seats.IsActive and Showtimes.Status. Inventory updates roll back; purchases and refunds remain in this test database. |
 | TV4 SqlServerReportingTests | CineBook_Reporting_Test | CINEBOOK_REPORTING_TESTS | Load the TV4 fixture above. Use the runtime role, seeded accounts and reporting view grant. |
-| TV4 BookingRevenueSqlServerTests | Fresh CineBook_TV4_Recon_<suffix> | CINEBOOK_RECON_TESTS | Use the 14 setup scripts, future demo showtimes and an empty Bookings table. Use the runtime role. The test leaves real sales and a refund for inspection. |
+| TV4 BookingRevenueSqlServerTests | Fresh CineBook_TV4_Recon_<suffix> | CINEBOOK_RECON_TESTS | Use the full setup sequence, future demo showtimes and an empty Bookings table. Use the runtime role. The test leaves real sales and a refund for inspection. |
 
 Grant cleanup and fixture permissions directly to the **test database user** only in its disposable database. For example, in a fresh PowerShell session from the repository root, run the TV1/TV2 row as follows. Substitute the database, flag and login from the table for the other rows.
 
