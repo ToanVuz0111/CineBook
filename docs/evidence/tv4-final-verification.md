@@ -39,6 +39,16 @@ Both test databases were newly created with the 15 setup scripts. Only the named
 
 During setup SQLCMD initially rejected DML because QUOTED_IDENTIFIER was off. The benchmark seed and fixed-fixture verifier now explicitly enable it. The table records the successful reruns. No remaining benchmark or restore blocker.
 
+### TV3 booking regression with the reporting index installed
+
+On 21 December 2026, all 15 README setup scripts completed on the fresh database `CineBook_Test_TV3_QI_20261221_193052`. A default ODBC sqlcmd connection reported initial QUOTED_IDENTIFIER = 0 and confirmed the installed IX_Payments_TransactionUtc filter on successful payments. From the repository root, the fixture and suite ran in one connection:
+
+```powershell
+sqlcmd -S localhost -E -C -b -d CineBook_Test_TV3_QI_20261221_193052 -i database/tests/booking_fixture.sql,database/tests/03_test_booking_procedures.sql
+```
+
+Observed `PASS refund uniqueness rollback expected=2627 actual=2627`. The suite then deleted the injected duplicate refund, retried cancellation successfully and passed its final open-transaction check. Final result: 42 PASS lines, sqlcmd exit code 0.
+
 ## TV1 slide handoff and TV4 demo (4 minutes)
 
 | Time | Presenter action | Evidence to display |

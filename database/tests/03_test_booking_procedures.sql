@@ -1,4 +1,6 @@
 :on error exit
+SET QUOTED_IDENTIFIER ON;
+GO
 -- Run booking_fixture.sql first in this connection.
 
 CREATE PROCEDURE #ExpectError
