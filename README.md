@@ -2,7 +2,7 @@
 
 CineBook is a four-person University Database Lab project for a single cinema. The seven-day MVP targets a browser flow from showtime creation through online or counter sale, eligible cancellation and revenue reconciliation. Database design, constraints, transactional SQL and measured query optimization drive the schedule.
 
-Day 3 integrates authentication, cinema management, booking and revenue reporting on the shared SQL Server schema.
+The [team demo script](presentation/team-demo.md) follows a single seat from scheduling through purchase, refund and counter resale.
 
 ## Stack and repository
 
@@ -23,20 +23,22 @@ Java 25, Spring Boot 4.2.0, Spring Security and JdbcTemplate connect the HTML/CS
 3. From the repository root in PowerShell, set the variables used by [application.properties](backend/src/main/resources/application.properties). Use your instance address and login. [.env.example](.env.example) is a template. The application reads process environment variables.
 
 ```powershell
-$env:DB_URL = 'jdbc:sqlserver://localhost:1433;databaseName=CineBook;encrypt=true;trustServerCertificate=true'
+$database = 'CineBook'  # For an isolated demo, enter the exact test database name created in step 2.
+$env:DB_URL = "jdbc:sqlserver://localhost:1433;databaseName=$database;encrypt=true;trustServerCertificate=true"
 $env:DB_USERNAME = 'cinebook_app'
 $env:DB_PASSWORD = (Get-Credential -UserName $env:DB_USERNAME -Message 'Local SQL login').GetNetworkCredential().Password
 Set-Location backend
 .\mvnw.cmd --version
-.\mvnw.cmd test
-.\mvnw.cmd spring-boot:run
+.\mvnw.cmd package
+if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+java -jar target/cinebook-0.0.1-SNAPSHOT.jar
 ```
 
-4. Open `http://localhost:8080/api/health` for application status and `http://localhost:8080/api/health/database` for connectivity in the default local `dev` profile. An explicit profile such as `prod` disables access to the database probe. Check that the latter returns `connected: true` and database `CineBook`. Stop the server with Ctrl+C. On macOS/Linux, export the same environment variables and run `sh ./mvnw` from `backend/` with the same arguments.
+4. Open `http://localhost:8080/api/health/database` in the default local `dev` profile. Confirm `connected: true` and the exact database selected in step 3. Open `http://localhost:8080/` and sign in with a seeded demo account from the database guide. Stop the server with Ctrl+C. On macOS/Linux, export the same environment variables and run `sh ./mvnw package` from `backend/` before starting the JAR.
 
 ### Frontend handoff
 
-Open `http://localhost:8080/` after starting Spring Boot. Edit pages and assets in `web/` and restart the Maven Wrapper run command to refresh the packaged resources. Public pages are `/`, `/login.html` and `/register.html`.
+Edit pages and assets in `web/`, rebuild and restart the JAR to load those changes. Public pages are `/`, `/login.html` and `/register.html`.
 
 | Entry page | Role | Integration |
 |---|---|---|
