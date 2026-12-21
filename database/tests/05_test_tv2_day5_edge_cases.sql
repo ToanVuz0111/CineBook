@@ -21,7 +21,6 @@ IF DB_NAME() IN (N'master', N'tempdb', N'model', N'msdb', N'CineBook')
 BEGIN
     THROW 50000, 'Run Day 5 verification tests against a disposable test database, not CineBook or system DBs.', 1;
 END;
-GO
 
 DECLARE @AdminId int = (SELECT UserId FROM dbo.Users WHERE Username = N'admin');
 DECLARE @CustId  int = (SELECT UserId FROM dbo.Users WHERE Username = N'customer01');
