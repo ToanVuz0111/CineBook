@@ -6,6 +6,7 @@ import com.cinebook.repository.AccountRepository;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
@@ -75,7 +76,7 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, AuthErrors errors,
             AccountRepository accounts, LogoutHandler sessionLogout,
-            HttpSessionCsrfTokenRepository tokens, SecurityContextRepository contexts) throws Exception {
+            HttpSessionCsrfTokenRepository tokens, SecurityContextRepository contexts, Environment environment) throws Exception {
         String id = "/{id:[0-9]+}";
         String movies = "/api/movies";
         String rooms = "/api/rooms";
@@ -103,14 +104,18 @@ public class SecurityConfig {
                 })
                 .accessDeniedHandler((req, res, ex) ->
                     errors.write(res, HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Access denied.")))
-            .authorizeHttpRequests(a -> a
+            .authorizeHttpRequests(a -> {
+                if (environment.matchesProfiles("dev")) {
+                    a.requestMatchers(GET, "/api/health/database").permitAll();
+                }
+                a
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(adminPage).hasRole("ADMIN")
                 .requestMatchers(staffPage).hasRole("STAFF")
                 .requestMatchers(customerPage).hasRole("CUSTOMER")
                 .requestMatchers(GET, "/", "/index.html", "/login.html", "/register.html",
                         "/favicon.ico", "/css/**", "/js/**", "/assets/**").permitAll()
-                .requestMatchers(GET, "/api/health", "/api/health/database", "/api/auth/csrf",
+                .requestMatchers(GET, "/api/health", "/api/auth/csrf",
                         movies, movies + id, "/api/genres", showtimes, showtimes + id,
                         showtimes + id + "/seats").permitAll()
                 .requestMatchers(POST, "/api/auth/register", "/api/auth/login").permitAll()
@@ -128,7 +133,8 @@ public class SecurityConfig {
                 .requestMatchers(GET, "/api/staff/customers").hasRole("STAFF")
                 .requestMatchers(POST, "/api/staff/bookings").hasRole("STAFF")
                 .requestMatchers(GET, bookings + id).hasAnyRole("CUSTOMER", "ADMIN", "STAFF")
-                .anyRequest().denyAll());
+                .anyRequest().denyAll();
+            });
         return http.build();
     }
 }
